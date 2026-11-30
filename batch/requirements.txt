@@ -1,0 +1,4 @@
+feedparser==6.0.11
+google-genai==1.5.0
+pydantic==2.10.6
+supabase==2.13.0
