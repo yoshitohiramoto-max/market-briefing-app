@@ -39,7 +39,7 @@ RSS_FEEDS = {
     "Yahoo!ニュース 国際": "https://yahoo.co.jp",
     "NHK 経済ニュース": "https://nhk.or.jp",
 }
-"""
+
 
 
 RSS_FEEDS = {
@@ -56,6 +56,22 @@ RSS_FEEDS = {
     "NHK 経済ニュース": "https://nhk.or.jp",
 }
 
+"""
+
+
+RSS_FEEDS = {
+    "Bloomberg Markets": "https://feeds" + "." + "bloomberg" + "." + "com/markets/news" + "." + "rss",
+    "CNBC Top News": "https://search" + "." + "cnbc" + "." + "com/rs/search/combinedcms/view" + "." + "xml?partnerId=wrss01&id=100003114",
+    "Reuters Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:reuters" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
+    "Financial Times (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:ft" + "." + "com+when:1d&hl=en-US&gl=US&ceid=US:en",
+    "WSJ Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:wsj" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
+    "日銀・金融政策 (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=%E6%97%A5%E9%8A%80+OR+%E9%87%91%E8%9E%8D%E6%94%BF%E7%AD%96+when:1d&hl=ja&gl=JP&ceid=JP:ja",
+    "不動産流通研究所 R.E.port": "https://www" + "." + "re-port" + "." + "net/rss/news" + "." + "xml",
+    "J-REIT・国内不動産市況 (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=J-REIT+OR+%E4%B8%8D%E5%8B%95%E7%94%A3%E5%B8%82%E6%B3%81+when:1d&hl=ja&gl=JP&ceid=JP:ja",
+    "Yahoo!ニュース 経済": "https://news" + "." + "yahoo" + "." + "co" + "." + "jp/rss/categories/business" + "." + "xml",
+    "Yahoo!ニュース 国際": "https://news" + "." + "yahoo" + "." + "co" + "." + "jp/rss/categories/world" + "." + "xml",
+    "NHK 経済ニュース": "https://www3" + "." + "nhk" + "." + "or" + "." + "jp/rss/news/cat5" + "." + "xml",
+}
 
 
 
