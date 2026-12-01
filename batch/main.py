@@ -26,6 +26,22 @@ RSS_FEEDS = {
 }
 """
 
+RSS_FEEDS = {
+    "Bloomberg Markets": "https://bloomberg.com",
+    "CNBC Top News": "https://cnbc.com",
+    "Reuters Markets (via Google)": "https://google.com",
+    "Financial Times (via Google)": "https://google.com",
+    "WSJ Markets (via Google)": "https://google.com",
+    "日銀・金融政策 (via Google)": "https://google.com",
+    "不動産流通研究所 R.E.port": "https://re-port.net",
+    "J-REIT・国内不動産市況 (via Google)": "https://google.com",
+    "Yahoo!ニュース 経済": "https://yahoo.co.jp",
+    "Yahoo!ニュース 国際": "https://yahoo.co.jp",
+    "NHK 経済ニュース": "https://nhk.or.jp",
+}
+
+
+
 class ArticleAnalysis(BaseModel):
     original_title: str
     title_ja: str = Field(description="日本語の分かりやすい見出し")
