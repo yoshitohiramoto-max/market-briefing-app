@@ -13,30 +13,32 @@ export async function POST(req: Request) {
       );
     }
 
-    const prompt = `あなたは機関投資家向けの優秀な金融・不動産マーケットアナリストです。
-以下の「本日のマーケット朝刊データ」を踏まえ、質問に対して日本語で分かりやすく簡潔に回答してください。
-
-【本日のマーケット朝刊データ】
-${context}
-
-【ユーザーの質問】
-${question}`;
+    const prompt =
+      "あなたは機関投資家向けの優秀な金融・不動産マーケットアナリストです。\n" +
+      "以下の「本日のマーケット朝刊データ」を踏まえ、質問に対して日本語で分かりやすく簡潔に回答してください。\n\n" +
+      "【本日のマーケット朝刊データ】\n" +
+      context +
+      "\n\n【ユーザーの質問】\n" +
+      question;
 
     const models = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
     let answer = "";
     let lastError = "";
 
     for (const model of models) {
-      const res = await fetch(
-        `https://googleapis.com{model}:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-          }),
-        }
-      );
+      const url =
+        "https://googleapis.com" +
+        model +
+        ":generateContent?key=" +
+        apiKey;
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+        }),
+      });
 
       if (res.ok) {
         const data = await res.json();
@@ -44,13 +46,13 @@ ${question}`;
         if (answer) break;
       } else {
         const errData = await res.json().catch(() => ({}));
-        lastError = errData?.error?.message || `HTTP ${res.status}`;
+        lastError = errData?.error?.message || "HTTP " + res.status;
       }
     }
 
     if (!answer) {
       return NextResponse.json(
-        { error: `Gemini 応答失敗: ${lastError}` },
+        { error: "Gemini 応答失敗: " + lastError },
         { status: 502 }
       );
     }
@@ -58,8 +60,9 @@ ${question}`;
     return NextResponse.json({ answer });
   } catch (e: any) {
     return NextResponse.json(
-      { error: `内部エラー: ${e?.message || "不明なエラー"}` },
+      { error: "内部エラー: " + (e?.message || "不明なエラー") },
       { status: 500 }
     );
   }
 }
+
