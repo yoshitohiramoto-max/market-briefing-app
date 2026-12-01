@@ -60,6 +60,8 @@ class DailyBriefingOutput(BaseModel):
     market_summary: str = Field(description="本日の世界市場と日本不動産を含めた全体の流れ・相関の総括（400字程度）")
     articles: list[ArticleAnalysis] = Field(description="全アセットに影響が大きい重要ニュース上位12件")
 
+
+"""
 def fetch_recent_articles():
     collected = []
     seen_urls = set()
@@ -77,6 +79,31 @@ def fetch_recent_articles():
                     "url": link
                 })
     return collected
+"""
+
+def fetch_recent_articles():
+    collected = []
+    seen_urls = set()
+    for source, url in RSS_FEEDS.items():
+        feed = feedparser.parse(url, request_headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        status = getattr(feed, "status", "不明")
+        error = getattr(feed, "bozo_exception", "なし")
+        print(f"{source}: {len(feed.entries)}件取得 (ステータス: {status}, エラー: {error})")
+        
+        for entry in feed.entries[:8]:
+            link = entry.get("link", "")
+            if link and link not in seen_urls:
+                seen_urls.add(link)
+                collected.append({
+                    "source": source,
+                    "title": entry.get("title", ""),
+                    "summary": entry.get("summary", "")[:300],
+                    "url": link
+                })
+    return collected
+
+
+
 
 def main():
     articles = fetch_recent_articles()
