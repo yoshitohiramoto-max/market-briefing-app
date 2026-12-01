@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -173,16 +175,58 @@ export default function Dashboard() {
 
   return (
     <main className="max-w-5xl mx-auto p-4 md:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">AI Market & Real Estate Briefing</h1>
-          <p className="text-sm text-slate-500">機関投資家向けメディア監視・クロスアセット解説（{date}）</p>
+      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm mb-6 pb-4 pt-2 border-b shadow-sm -mx-4 px-4 md:-mx-8 md:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">AI Market & Real Estate Briefing</h1>
+            <p className="text-sm text-slate-500">機関投資家向けメディア監視・クロスアセット解説（{date}）</p>
+          </div>
+          <div className="flex items-center gap-2 no-print">
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border rounded px-3 py-1.5 text-sm bg-white" />
+            <button onClick={exportPPTX} disabled={!articles.length} className="bg-indigo-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-indigo-700 disabled:opacity-40">PPTX出力</button>
+            <button onClick={exportPDF} disabled={!articles.length || exportingPdf} className="bg-slate-800 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-slate-900 disabled:opacity-40">{exportingPdf ? "生成中..." : "PDF保存"}</button>
+          </div>
         </div>
-        <div className="flex items-center gap-2 no-print">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border rounded px-3 py-1.5 text-sm bg-white" />
-          <button onClick={exportPPTX} disabled={!articles.length} className="bg-indigo-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-indigo-700 disabled:opacity-40">PPTX出力</button>
-          <button onClick={exportPDF} disabled={!articles.length || exportingPdf} className="bg-slate-800 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-slate-900 disabled:opacity-40">{exportingPdf ? "生成中..." : "PDF保存"}</button>
-        </div>
+
+        {!loading && briefing && (
+          <div className="mt-4 bg-indigo-50/90 p-3.5 rounded-xl border border-indigo-100 no-print">
+            <form onSubmit={askGemini} className="flex flex-col sm:flex-row gap-2.5 items-stretch">
+              <textarea
+                rows={2}
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    askGemini();
+                  }
+                }}
+                placeholder="✨ Gemini アナリストにいつでも質問（例：今日の金利動向は日本の不動産市況にどう影響しますか？ / Shift+Enterで改行）"
+                className="flex-1 border border-indigo-200 rounded-lg px-4 py-2.5 text-base bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y min-h-[60px]"
+              />
+              <button
+                type="submit"
+                disabled={!question.trim() || asking}
+                className="bg-indigo-600 text-white px-6 py-2.5 rounded-lg text-base font-medium hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap sm:self-stretch flex items-center justify-center"
+              >
+                {asking ? "分析中..." : "質問する"}
+              </button>
+            </form>
+
+            {answer && (
+              <div className="mt-3 bg-white p-4 rounded-lg border border-indigo-100 text-sm text-slate-700 leading-relaxed whitespace-pre-line relative max-h-60 overflow-y-auto shadow-inner">
+                <button
+                  type="button"
+                  onClick={() => setAnswer("")}
+                  className="sticky top-0 float-right ml-2 text-xs text-slate-400 hover:text-slate-700 bg-slate-100 px-2 py-1 rounded"
+                >
+                  ✕ 閉じる
+                </button>
+                {answer}
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       {loading ? (
@@ -194,15 +238,6 @@ export default function Dashboard() {
           <section className="bg-white p-6 rounded-xl shadow-sm border mb-6">
             <h2 className="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-2">本日のマーケット全体総括</h2>
             <p className="text-slate-700 leading-relaxed whitespace-pre-line">{briefing.market_summary}</p>
-          </section>
-
-          <section className="bg-indigo-50/70 p-5 rounded-xl border border-indigo-100 mb-6 no-print">
-            <h2 className="text-sm font-bold text-indigo-900 mb-2 flex items-center gap-1.5"><span>✨</span> Gemini マーケットアナリストに質問する</h2>
-            <form onSubmit={askGemini} className="flex flex-col sm:flex-row gap-2">
-              <input type="text" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="例：今日の金利動向は日本の不動産市況にどう影響しますか？" className="flex-1 border border-indigo-200 rounded-lg px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <button type="submit" disabled={!question.trim() || asking} className="bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap">{asking ? "分析中..." : "質問する"}</button>
-            </form>
-            {answer && <div className="mt-4 bg-white p-4 rounded-lg border border-indigo-100 text-sm text-slate-700 leading-relaxed whitespace-pre-line">{answer}</div>}
           </section>
 
           <div className="flex flex-wrap gap-2 mb-6 no-print">
@@ -238,3 +273,7 @@ export default function Dashboard() {
     </main>
   );
 }
+
+
+
+
