@@ -1,8 +1,11 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import pptxgen from "pptxgenjs";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -15,6 +18,8 @@ export default function Dashboard() {
   const [articles, setArticles] = useState<any[]>([]);
   const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const reportRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     async function loadData() {
@@ -63,6 +68,46 @@ export default function Dashboard() {
     pptx.writeFile({ fileName: `Market_Briefing_${date}.pptx` });
   };
 
+  const exportPDF = async () => {
+    if (!reportRef.current) return;
+    setExportingPdf(true);
+    try {
+      const canvas = await html2canvas(reportRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#f8fafc",
+        ignoreElements: (el) => el.classList.contains("no-print"),
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pageWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
+      pdf.save(`Market_Briefing_${date}.pdf`);
+    } catch (e) {
+      console.error("PDF export error:", e);
+      alert("PDFの生成に失敗しました。もう一度お試しください。");
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   const tabs = [
     { id: "ALL", label: "すべて" },
     { id: "impact_us_stocks", label: "米国株" },
@@ -80,11 +125,11 @@ export default function Dashboard() {
   });
 
   return (
-    <main className="max-w-5xl mx-auto p-4 md:p-8">
+    <main ref={reportRef} className="max-w-5xl mx-auto p-4 md:p-8">
       <header className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">AI Market & Real Estate Briefing</h1>
-          <p className="text-sm text-slate-500">機関投資家向けメディア監視・クロスアセット解説</p>
+          <p className="text-sm text-slate-500">機関投資家向けメディア監視・クロスアセット解説（{date}）</p>
         </div>
         <div className="flex items-center gap-2 no-print">
           <input
@@ -101,11 +146,11 @@ export default function Dashboard() {
             PPTX出力
           </button>
           <button
-            onClick={() => window.print()}
-            disabled={!articles.length}
+            onClick={exportPDF}
+            disabled={!articles.length || exportingPdf}
             className="bg-slate-800 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-slate-900 disabled:opacity-40"
           >
-            PDF保存
+            {exportingPdf ? "生成中..." : "PDF保存"}
           </button>
         </div>
       </header>
@@ -167,3 +212,4 @@ export default function Dashboard() {
     </main>
   );
 }
+
