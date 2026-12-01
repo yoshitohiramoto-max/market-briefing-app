@@ -1,5 +1,6 @@
 import os
 import ssl
+import time
 import datetime
 import feedparser
 from pydantic import BaseModel, Field
@@ -9,56 +10,6 @@ from supabase import create_client
 
 ssl._create_default_https_context = ssl._create_unverified_context
 
-"""
-RSS_FEEDS = {
-    "Bloomberg Markets": "https://bloomberg.com",
-    "CNBC Top News": "https://cnbc.com",
-    "Reuters Markets (via Google)": "https://google.com",
-    "Financial Times (via Google)": "https://google.com",
-    "WSJ Markets (via Google)": "https://google.com",
-    "日銀・金融政策 (via Google)": "https://google.com",
-    "不動産流通研究所 R.E.port": "https://re-port.net",
-    "J-REIT・国内不動産市況 (via Google)": "https://google.com",
-    "Yahoo!ニュース 経済": "https://yahoo.co.jp",
-    "Yahoo!ニュース 国際": "https://yahoo.co.jp",
-    "NHK 経済ニュース": "https://nhk.or.jp",
-    "CNBC Top News": "https://cnbc.com",
-}
-
-
-RSS_FEEDS = {
-    "Bloomberg Markets": "https://bloomberg.com",
-    "CNBC Top News": "https://cnbc.com",
-    "Reuters Markets (via Google)": "https://google.com",
-    "Financial Times (via Google)": "https://google.com",
-    "WSJ Markets (via Google)": "https://google.com",
-    "日銀・金融政策 (via Google)": "https://google.com",
-    "不動産流通研究所 R.E.port": "https://re-port.net",
-    "J-REIT・国内不動産市況 (via Google)": "https://google.com",
-    "Yahoo!ニュース 経済": "https://yahoo.co.jp",
-    "Yahoo!ニュース 国際": "https://yahoo.co.jp",
-    "NHK 経済ニュース": "https://nhk.or.jp",
-}
-
-
-
-RSS_FEEDS = {
-    "Bloomberg Markets": "https://bloomberg.com",
-    "CNBC Top News": "https://cnbc.com",
-    "Reuters Markets (via Google)": "https://google.com",
-    "Financial Times (via Google)": "https://google.com",
-    "WSJ Markets (via Google)": "https://google.com",
-    "日銀・金融政策 (via Google)": "https://google.com",
-    "不動産流通研究所 R.E.port": "https://re-port.net",
-    "J-REIT・国内不動産市況 (via Google)": "https://google.com",
-    "Yahoo!ニュース 経済": "https://yahoo.co.jp",
-    "Yahoo!ニュース 国際": "https://yahoo.co.jp",
-    "NHK 経済ニュース": "https://nhk.or.jp",
-}
-
-"""
-
-
 RSS_FEEDS = {
     "Bloomberg Markets": "https://feeds" + "." + "bloomberg" + "." + "com/markets/news" + "." + "rss",
     "CNBC Top News": "https://search" + "." + "cnbc" + "." + "com/rs/search/combinedcms/view" + "." + "xml?partnerId=wrss01&id=100003114",
@@ -66,14 +17,12 @@ RSS_FEEDS = {
     "Financial Times (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:ft" + "." + "com+when:1d&hl=en-US&gl=US&ceid=US:en",
     "WSJ Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:wsj" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
     "日銀・金融政策 (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=%E6%97%A5%E9%8A%80+OR+%E9%87%91%E8%9E%8D%E6%94%BF%E7%AD%96+when:1d&hl=ja&gl=JP&ceid=JP:ja",
-    "不動産流通研究所 R.E.port": "https://www" + "." + "re-port" + "." + "net/rss/news" + "." + "xml",
+    "不動産流通研究所 R.E.port": "https://news" + "." + "google" + "." + "com/rss/search?q=site:re-port" + "." + "net+when:1d&hl=ja&gl=JP&ceid=JP:ja",
     "J-REIT・国内不動産市況 (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=J-REIT+OR+%E4%B8%8D%E5%8B%95%E7%94%A3%E5%B8%82%E6%B3%81+when:1d&hl=ja&gl=JP&ceid=JP:ja",
     "Yahoo!ニュース 経済": "https://news" + "." + "yahoo" + "." + "co" + "." + "jp/rss/categories/business" + "." + "xml",
     "Yahoo!ニュース 国際": "https://news" + "." + "yahoo" + "." + "co" + "." + "jp/rss/categories/world" + "." + "xml",
     "NHK 経済ニュース": "https://www3" + "." + "nhk" + "." + "or" + "." + "jp/rss/news/cat5" + "." + "xml",
 }
-
-
 
 class ArticleAnalysis(BaseModel):
     original_title: str
@@ -93,13 +42,11 @@ class DailyBriefingOutput(BaseModel):
     market_summary: str = Field(description="本日の世界市場と日本不動産を含めた全体の流れ・相関の総括（400字程度）")
     articles: list[ArticleAnalysis] = Field(description="全アセットに影響が大きい重要ニュース上位12件")
 
-
-"""
 def fetch_recent_articles():
     collected = []
     seen_urls = set()
     for source, url in RSS_FEEDS.items():
-        feed = feedparser.parse(url, request_headers={"User-Agent": "Mozilla/5.0"})
+        feed = feedparser.parse(url, request_headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
         print(f"{source}: {len(feed.entries)}件取得")
         for entry in feed.entries[:8]:
             link = entry.get("link", "")
@@ -112,31 +59,6 @@ def fetch_recent_articles():
                     "url": link
                 })
     return collected
-"""
-
-def fetch_recent_articles():
-    collected = []
-    seen_urls = set()
-    for source, url in RSS_FEEDS.items():
-        feed = feedparser.parse(url, request_headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
-        status = getattr(feed, "status", "不明")
-        error = getattr(feed, "bozo_exception", "なし")
-        print(f"{source}: {len(feed.entries)}件取得 (ステータス: {status}, エラー: {error})")
-        
-        for entry in feed.entries[:8]:
-            link = entry.get("link", "")
-            if link and link not in seen_urls:
-                seen_urls.add(link)
-                collected.append({
-                    "source": source,
-                    "title": entry.get("title", ""),
-                    "summary": entry.get("summary", "")[:300],
-                    "url": link
-                })
-    return collected
-
-
-
 
 def main():
     articles = fetch_recent_articles()
@@ -154,15 +76,30 @@ def main():
 ニュース一覧:
 {articles}
 """
-    response = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=DailyBriefingOutput,
-            temperature=0.2,
-        ),
-    )
+    # 混雑(503)対策として複数モデルを順番に試行
+    models_to_try = ["gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-3.8-pro"]
+    response = None
+
+    for model_name in models_to_try:
+        try:
+            print(f"AI分析を実行中... 使用モデル: {model_name}")
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=DailyBriefingOutput,
+                    temperature=0.2,
+                ),
+            )
+            print(f"{model_name} で生成に成功しました！")
+            break
+        except Exception as e:
+            print(f"{model_name} でエラー発生: {e}")
+            time.sleep(5)
+
+    if response is None:
+        raise RuntimeError("すべてのGeminiモデルで生成に失敗しました。")
 
     result = DailyBriefingOutput.model_validate_json(response.text)
     jst = datetime.timezone(datetime.timedelta(hours=9))
