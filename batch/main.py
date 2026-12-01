@@ -9,6 +9,7 @@ from supabase import create_client
 
 ssl._create_default_https_context = ssl._create_unverified_context
 
+"""
 RSS_FEEDS = {
     "Bloomberg Markets": "https://bloomberg.com",
     "CNBC Top News": "https://cnbc.com",
@@ -23,6 +24,7 @@ RSS_FEEDS = {
     "NHK 経済ニュース": "https://nhk.or.jp",
     "CNBC Top News": "https://cnbc.com",
 }
+"""
 
 class ArticleAnalysis(BaseModel):
     original_title: str
