@@ -178,10 +178,14 @@ export default function Dashboard() {
 
 
 
+
+
+
   return (
-    <div style={{ minHeight: "100vh" }}>
-      {/* 画面最上部に強制固定されるヘッダー */}
-      <header
+    <div style={{ minHeight: "100vh", backgroundColor: "#f8fafc", color: "#0f172a" }}>
+      {/* 【画面最上部に完全固定】Gemini 検索・質問バーのみ */}
+      <div
+        className="no-print"
         style={{
           position: "fixed",
           top: 0,
@@ -189,77 +193,95 @@ export default function Dashboard() {
           right: 0,
           zIndex: 9999,
           backgroundColor: "rgba(255, 255, 255, 0.98)",
-          borderBottom: "1px solid #e2e8f0",
-          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.06)",
+          borderBottom: "1px solid #cbd5e1",
+          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.08)",
+          padding: "10px 12px",
         }}
       >
-        <div className="max-w-6xl mx-auto px-4 py-2.5">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-            {/* 左側：大きめのGemini質問（検索）窓 */}
-            <form onSubmit={askGemini} className="flex-1 flex gap-2 items-stretch no-print">
-              <textarea
-                rows={2}
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    askGemini();
-                  }
-                }}
-                placeholder="✨ Geminiに質問・検索（例：今日の金利動向の不動産への影響は？ / Enterで送信）"
-                style={{ minHeight: "54px" }}
-                className="flex-1 border-2 border-indigo-200 rounded-lg px-3.5 py-2 text-base bg-indigo-50/30 focus:bg-white focus:outline-none focus:border-indigo-500 resize-none leading-snug"
-              />
-              <button
-                type="submit"
-                disabled={!question.trim() || asking || !briefing}
-                className="bg-indigo-600 text-white px-5 rounded-lg text-sm font-bold hover:bg-indigo-700 disabled:opacity-40 whitespace-nowrap"
-              >
-                {asking ? "分析中..." : "質問する"}
-              </button>
-            </form>
-
-            {/* 右側：小さくした英語タイトルと日付・出力ボタン */}
-            <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-1.5 shrink-0">
-              <div className="text-left md:text-right">
-                <h1 className="text-sm font-bold text-slate-800 leading-tight">
-                  AI Market & Real Estate Briefing
-                </h1>
-                <p className="text-[11px] text-slate-500">クロスアセット解説（{date}）</p>
-              </div>
-              <div className="flex items-center gap-1.5 no-print">
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="border rounded px-2 py-1 text-xs bg-white"
-                />
-                <button
-                  onClick={exportPPTX}
-                  disabled={!articles.length}
-                  className="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-medium hover:bg-indigo-700 disabled:opacity-40"
-                >
-                  PPTX
-                </button>
-                <button
-                  onClick={exportPDF}
-                  disabled={!articles.length || exportingPdf}
-                  className="bg-slate-800 text-white px-2.5 py-1 rounded text-xs font-medium hover:bg-slate-900 disabled:opacity-40"
-                >
-                  {exportingPdf ? "..." : "PDF"}
-                </button>
-              </div>
-            </div>
-          </div>
+        <div style={{ maxWidth: "1024px", margin: "0 auto" }}>
+          <form
+            onSubmit={askGemini}
+            style={{
+              display: "flex",
+              gap: "8px",
+              alignItems: "stretch",
+            }}
+          >
+            <textarea
+              rows={2}
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  askGemini();
+                }
+              }}
+              placeholder="✨ Geminiに質問・検索（例：今日の金利動向の不動産への影響は？）"
+              style={{
+                flex: 1,
+                minHeight: "54px",
+                padding: "8px 12px",
+                fontSize: "15px",
+                lineHeight: "1.4",
+                border: "2px solid #818cf8",
+                borderRadius: "8px",
+                backgroundColor: "#ffffff",
+                color: "#0f172a",
+                resize: "none",
+                outline: "none",
+              }}
+            />
+            <button
+              type="submit"
+              disabled={!question.trim() || asking || !briefing}
+              style={{
+                backgroundColor: !question.trim() || asking || !briefing ? "#94a3b8" : "#4f46e5",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "8px",
+                padding: "0 16px",
+                fontSize: "14px",
+                fontWeight: "bold",
+                cursor: !question.trim() || asking || !briefing ? "not-allowed" : "pointer",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {asking ? "分析中..." : "質問する"}
+            </button>
+          </form>
 
           {/* Geminiからの回答表示エリア */}
           {answer && (
-            <div className="mt-2.5 bg-indigo-50/70 p-3.5 rounded-lg border border-indigo-200 text-sm text-slate-800 leading-relaxed whitespace-pre-line relative max-h-60 overflow-y-auto shadow-inner">
+            <div
+              style={{
+                marginTop: "8px",
+                backgroundColor: "#eef2ff",
+                padding: "12px",
+                borderRadius: "8px",
+                border: "1px solid #c7d2fe",
+                fontSize: "14px",
+                color: "#1e293b",
+                lineHeight: "1.6",
+                whiteSpace: "pre-line",
+                maxHeight: "220px",
+                overflowY: "auto",
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setAnswer("")}
-                className="sticky top-0 float-right ml-2 text-xs text-slate-500 hover:text-slate-800 bg-white border px-2 py-0.5 rounded shadow-sm"
+                style={{
+                  float: "right",
+                  marginLeft: "8px",
+                  fontSize: "12px",
+                  color: "#475569",
+                  backgroundColor: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  padding: "2px 8px",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                }}
               >
                 ✕ 閉じる
               </button>
@@ -267,45 +289,218 @@ export default function Dashboard() {
             </div>
           )}
         </div>
-      </header>
+      </div>
 
-      {/* 固定ヘッダーの下に本文が隠れないよう上部に余白（paddingTop）を確保 */}
-      <main className="max-w-5xl mx-auto px-4 md:px-8 pb-12" style={{ paddingTop: "110px" }}>
+      {/* 【スクロールで消える領域】英語タイトル・日付・総括・記事一覧 */}
+      <main style={{ maxWidth: "1024px", margin: "0 auto", padding: "86px 16px 60px" }}>
+        {/* タイトル・日付・出力ボタン（スクロールすると上に消えます） */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "8px",
+            marginBottom: "16px",
+            paddingBottom: "10px",
+            borderBottom: "1px solid #e2e8f0",
+          }}
+        >
+          <div>
+            <h1
+              style={{
+                fontSize: "13px",
+                fontWeight: "bold",
+                color: "#334155",
+                margin: 0,
+                lineHeight: "1.3",
+              }}
+            >
+              AI Market & Real Estate Briefing
+            </h1>
+            <p style={{ fontSize: "11px", color: "#64748b", margin: "2px 0 0 0" }}>
+              機関投資家向けメディア監視・クロスアセット解説（{date}）
+            </p>
+          </div>
+
+          <div className="no-print" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              style={{
+                border: "1px solid #cbd5e1",
+                borderRadius: "6px",
+                padding: "4px 8px",
+                fontSize: "12px",
+                backgroundColor: "#ffffff",
+              }}
+            />
+            <button
+              onClick={exportPPTX}
+              disabled={!articles.length}
+              style={{
+                backgroundColor: !articles.length ? "#94a3b8" : "#4f46e5",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                padding: "5px 10px",
+                fontSize: "12px",
+                fontWeight: "600",
+              }}
+            >
+              PPTX
+            </button>
+            <button
+              onClick={exportPDF}
+              disabled={!articles.length || exportingPdf}
+              style={{
+                backgroundColor: !articles.length || exportingPdf ? "#94a3b8" : "#1e293b",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                padding: "5px 10px",
+                fontSize: "12px",
+                fontWeight: "600",
+              }}
+            >
+              {exportingPdf ? "生成中..." : "PDF"}
+            </button>
+          </div>
+        </div>
+
+
+
+
         {loading ? (
-          <p className="text-center py-12 text-slate-500">データを読み込み中...</p>
+          <p style={{ textAlign: "center", padding: "48px 0", color: "#64748b" }}>データを読み込み中...</p>
         ) : !briefing ? (
-          <p className="text-center py-12 text-slate-500">この日付のレポートはまだありません。</p>
+          <p style={{ textAlign: "center", padding: "48px 0", color: "#64748b" }}>この日付のレポートはまだありません。</p>
         ) : (
           <>
-            <section className="bg-white p-6 rounded-xl shadow-sm border mb-6">
-              <h2 className="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-2">本日のマーケット全体総括</h2>
-              <p className="text-slate-700 leading-relaxed whitespace-pre-line">{briefing.market_summary}</p>
+            <section
+              style={{
+                backgroundColor: "#ffffff",
+                padding: "18px",
+                borderRadius: "12px",
+                border: "1px solid #e2e8f0",
+                marginBottom: "18px",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
+              }}
+            >
+              <h2
+                style={{
+                  fontSize: "12px",
+                  fontWeight: "bold",
+                  color: "#4f46e5",
+                  margin: "0 0 8px 0",
+                }}
+              >
+                本日のマーケット全体総括
+              </h2>
+              <p
+                style={{
+                  fontSize: "14px",
+                  color: "#334155",
+                  lineHeight: "1.7",
+                  whiteSpace: "pre-line",
+                  margin: 0,
+                }}
+              >
+                {briefing.market_summary}
+              </p>
             </section>
 
-            <div className="flex flex-wrap gap-2 mb-6 no-print">
+            <div
+              className="no-print"
+              style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}
+            >
               {tabs.map((t) => (
-                <button key={t.id} onClick={() => setFilter(t.id)} className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${filter === t.id ? "bg-slate-900 text-white" : "bg-white border text-slate-600 hover:bg-slate-100"}`}>{t.label}</button>
+                <button
+                  key={t.id}
+                  onClick={() => setFilter(t.id)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: "9999px",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    border: filter === t.id ? "none" : "1px solid #cbd5e1",
+                    backgroundColor: filter === t.id ? "#0f172a" : "#ffffff",
+                    color: filter === t.id ? "#ffffff" : "#475569",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
               ))}
             </div>
 
-            <div className="space-y-4">
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               {filteredArticles.map((art) => (
-                <article key={art.id} className="bg-white p-6 rounded-xl shadow-sm border">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-amber-100 text-amber-800">重要度 {"★".repeat(art.importance)}</span>
-                    <span className="text-xs text-slate-400">{art.source_name}</span>
+                <article
+                  key={art.id}
+                  style={{
+                    backgroundColor: "#ffffff",
+                    padding: "18px",
+                    borderRadius: "12px",
+                    border: "1px solid #e2e8f0",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: "bold",
+                        padding: "2px 8px",
+                        borderRadius: "4px",
+                        backgroundColor: "#fef3c7",
+                        color: "#92400e",
+                      }}
+                    >
+                      重要度 {"★".repeat(art.importance)}
+                    </span>
+                    <span style={{ fontSize: "11px", color: "#94a3b8" }}>{art.source_name}</span>
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2">
-                    <a href={art.article_url} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 underline decoration-slate-300">{art.title_ja}</a>
+                  <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 8px 0", lineHeight: "1.4" }}>
+                    <a
+                      href={art.article_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#0f172a", textDecoration: "underline", textDecorationColor: "#cbd5e1" }}
+                    >
+                      {art.title_ja}
+                    </a>
                   </h3>
-                  <p className="text-sm text-slate-600 mb-4 leading-relaxed">{art.summary_ja}</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-lg">
-                    <div><span className="font-bold text-slate-800">🇺🇸 米国株：</span>{art.impact_us_stocks}</div>
-                    <div><span className="font-bold text-slate-800">🇯🇵 日本株：</span>{art.impact_jp_stocks}</div>
-                    <div><span className="font-bold text-slate-800">💱 FX為替：</span>{art.impact_fx}</div>
-                    <div><span className="font-bold text-slate-800">📈 債券金利：</span>{art.impact_bonds_rates}</div>
-                    <div><span className="font-bold text-slate-800">🛢️ 商品：</span>{art.impact_commodities}</div>
-                    <div><span className="font-bold text-indigo-700">🏢 日本不動産：</span>{art.impact_jp_realestate}</div>
+                  <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 12px 0", lineHeight: "1.6" }}>
+                    {art.summary_ja}
+                  </p>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                      gap: "8px",
+                      fontSize: "12px",
+                      backgroundColor: "#f8fafc",
+                      padding: "12px",
+                      borderRadius: "8px",
+                      lineHeight: "1.5",
+                    }}
+                  >
+                    <div><strong>🇺🇸 米国株：</strong>{art.impact_us_stocks}</div>
+                    <div><strong>🇯🇵 日本株：</strong>{art.impact_jp_stocks}</div>
+                    <div><strong>💱 FX為替：</strong>{art.impact_fx}</div>
+                    <div><strong>📈 債券金利：</strong>{art.impact_bonds_rates}</div>
+                    <div><strong>🛢️ 商品：</strong>{art.impact_commodities}</div>
+                    <div style={{ color: "#4338ca" }}><strong>🏢 日本不動産：</strong>{art.impact_jp_realestate}</div>
                   </div>
                 </article>
               ))}
@@ -317,5 +512,10 @@ export default function Dashboard() {
   );
 }
 
-  
-                  
+
+
+
+
+
+
+
