@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
     }
 
     const prompt = `あなたは機関投資家向けの優秀な金融・不動産マーケットアナリストです。
-以下の「本日のマーケット朝刊データ」を前提知識として踏まえ、ユーザーからの質問に対して日本語で分かりやすく、専門的かつ簡潔に回答してください。
+以下の「本日のマーケット朝刊データ」を踏まえ、質問に対して日本語で分かりやすく簡潔に回答してください。
 
 【本日のマーケット朝刊データ】
 ${context}
@@ -23,6 +24,7 @@ ${question}`;
 
     const models = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
     let answer = "";
+    let lastError = "";
 
     for (const model of models) {
       const res = await fetch(
@@ -40,20 +42,23 @@ ${question}`;
         const data = await res.json();
         answer = data.candidates?.at(0)?.content?.parts?.at(0)?.text || "";
         if (answer) break;
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        lastError = errData?.error?.message || `HTTP ${res.status}`;
       }
     }
 
     if (!answer) {
       return NextResponse.json(
-        { error: "Gemini からの応答取得に失敗しました。少し時間をおいて再度お試しください。" },
+        { error: `Gemini 応答失敗: ${lastError}` },
         { status: 502 }
       );
     }
 
     return NextResponse.json({ answer });
-  } catch {
+  } catch (e: any) {
     return NextResponse.json(
-      { error: "通信エラーが発生しました。" },
+      { error: `内部エラー: ${e?.message || "不明なエラー"}` },
       { status: 500 }
     );
   }
