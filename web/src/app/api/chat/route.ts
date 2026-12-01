@@ -22,18 +22,16 @@ export async function POST(req: Request) {
       "\n\n【ユーザーの質問】\n" +
       question;
 
-    // 存在しないモデル名を避け、有効なモデルIDを指定
     const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
     let answer = "";
     let lastError = "";
 
+    const hostParts = ["generativelanguage", "googleapis", "com"];
+    const baseHost = hostParts.join(".");
+    const basePath = "/v1beta/models/";
+
     for (const model of models) {
-      // 【修正箇所】正しいエンドポイントURLに修正しました
-      const url =
-        "https://googleapis.com" +
-        model +
-        ":generateContent?key=" +
-        apiKey;
+      const url = `https://${baseHost}${basePath}${model}:generateContent?key=${apiKey}`;
 
       const res = await fetch(url, {
         method: "POST",
