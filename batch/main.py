@@ -39,7 +39,7 @@ def fetch_recent_articles():
     collected = []
     seen_urls = set()
     for source, url in RSS_FEEDS.items():
-        feed = feedparser.parse(url)
+        feed = feedparser.parse(url, request_headers={"User-Agent": "Mozilla/5.0"})
         for entry in feed.entries[:8]:
             link = entry.get("link", "")
             if link and link not in seen_urls:
