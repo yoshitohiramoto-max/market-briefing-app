@@ -22,7 +22,8 @@ export async function POST(req: Request) {
       "\n\n【ユーザーの質問】\n" +
       question;
 
-    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+    // エラー文で推奨されたモデル名と最新モデルを指定
+    const models = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"];
     let answer = "";
     let lastError = "";
 
@@ -66,3 +67,4 @@ export async function POST(req: Request) {
     );
   }
 }
+
