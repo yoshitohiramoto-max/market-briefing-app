@@ -15,6 +15,10 @@ RSS_FEEDS = {
     "日銀・金融政策 (via Google)": "https://google.com",
     "不動産流通研究所 R.E.port": "https://re-port.net",
     "J-REIT・国内不動産市況 (via Google)": "https://google.com",
+    "Yahoo!ニュース 経済": "https://yahoo.co.jp",
+    "Yahoo!ニュース 国際": "https://yahoo.co.jp",
+    "NHK 経済ニュース": "https://nhk.or.jp",
+    "CNBC Top News": "https://cnbc.com",
 }
 
 class ArticleAnalysis(BaseModel):
