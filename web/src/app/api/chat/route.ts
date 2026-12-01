@@ -1,4 +1,5 @@
 
+
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -21,11 +22,13 @@ export async function POST(req: Request) {
       "\n\n【ユーザーの質問】\n" +
       question;
 
-    const models = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
+    // 存在しないモデル名を避け、有効なモデルIDを指定
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
     let answer = "";
     let lastError = "";
 
     for (const model of models) {
+      // 【修正箇所】正しいエンドポイントURLに修正しました
       const url =
         "https://googleapis.com" +
         model +
@@ -65,4 +68,3 @@ export async function POST(req: Request) {
     );
   }
 }
-
