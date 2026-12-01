@@ -180,10 +180,9 @@ export default function Dashboard() {
 
 
 
-
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "#f8fafc", color: "#0f172a" }}>
-      {/* 【画面最上部に完全固定】Gemini 検索・質問バーのみ */}
+      {/* 【画面最上部に完全固定】Gemini 検索・質問バー */}
       <div
         className="no-print"
         style={{
@@ -251,41 +250,63 @@ export default function Dashboard() {
             </button>
           </form>
 
-          {/* Geminiからの回答表示エリア */}
+          {/* Geminiからの回答表示エリア（スクロール独立 ＋ 左下に固定閉じるボタン） */}
           {answer && (
             <div
               style={{
                 marginTop: "8px",
                 backgroundColor: "#eef2ff",
-                padding: "12px",
                 borderRadius: "8px",
                 border: "1px solid #c7d2fe",
-                fontSize: "14px",
-                color: "#1e293b",
-                lineHeight: "1.6",
-                whiteSpace: "pre-line",
-                maxHeight: "220px",
-                overflowY: "auto",
+                overflow: "hidden",
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
               }}
             >
-              <button
-                type="button"
-                onClick={() => setAnswer("")}
+              {/* スクロールする本文領域 */}
+              <div
                 style={{
-                  float: "right",
-                  marginLeft: "8px",
-                  fontSize: "12px",
-                  color: "#475569",
-                  backgroundColor: "#ffffff",
-                  border: "1px solid #cbd5e1",
-                  padding: "2px 8px",
-                  borderRadius: "4px",
-                  cursor: "pointer",
+                  padding: "12px 14px",
+                  fontSize: "15px",
+                  color: "#1e293b",
+                  lineHeight: "1.65",
+                  whiteSpace: "pre-line",
+                  maxHeight: "42vh",
+                  overflowY: "auto",
+                  overscrollBehavior: "contain",
+                  WebkitOverflowScrolling: "touch",
                 }}
               >
-                ✕ 閉じる
-              </button>
-              {answer}
+                {answer}
+              </div>
+
+              {/* 左下に常に固定されるフッターバー */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-start",
+                  alignItems: "center",
+                  padding: "6px 10px",
+                  backgroundColor: "#e0e7ff",
+                  borderTop: "1px solid #c7d2fe",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setAnswer("")}
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: "bold",
+                    color: "#3730a3",
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #a5b4fc",
+                    padding: "4px 12px",
+                    borderRadius: "6px",
+                    cursor: "pointer",
+                  }}
+                >
+                  ✕ 閉じる
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -372,37 +393,38 @@ export default function Dashboard() {
 
 
 
+
         {loading ? (
-          <p style={{ textAlign: "center", padding: "48px 0", color: "#64748b" }}>データを読み込み中...</p>
+          <p style={{ textAlign: "center", padding: "48px 0", fontSize: "16px", color: "#64748b" }}>データを読み込み中...</p>
         ) : !briefing ? (
-          <p style={{ textAlign: "center", padding: "48px 0", color: "#64748b" }}>この日付のレポートはまだありません。</p>
+          <p style={{ textAlign: "center", padding: "48px 0", fontSize: "16px", color: "#64748b" }}>この日付のレポートはまだありません。</p>
         ) : (
           <>
             <section
               style={{
                 backgroundColor: "#ffffff",
-                padding: "18px",
+                padding: "20px",
                 borderRadius: "12px",
                 border: "1px solid #e2e8f0",
-                marginBottom: "18px",
+                marginBottom: "20px",
                 boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
               }}
             >
               <h2
                 style={{
-                  fontSize: "12px",
+                  fontSize: "14px",
                   fontWeight: "bold",
                   color: "#4f46e5",
-                  margin: "0 0 8px 0",
+                  margin: "0 0 10px 0",
                 }}
               >
                 本日のマーケット全体総括
               </h2>
               <p
                 style={{
-                  fontSize: "14px",
-                  color: "#334155",
-                  lineHeight: "1.7",
+                  fontSize: "16px",
+                  color: "#1e293b",
+                  lineHeight: "1.75",
                   whiteSpace: "pre-line",
                   margin: 0,
                 }}
@@ -413,16 +435,16 @@ export default function Dashboard() {
 
             <div
               className="no-print"
-              style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}
+              style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "18px" }}
             >
               {tabs.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => setFilter(t.id)}
                   style={{
-                    padding: "6px 12px",
+                    padding: "7px 14px",
                     borderRadius: "9999px",
-                    fontSize: "12px",
+                    fontSize: "14px",
                     fontWeight: "600",
                     border: filter === t.id ? "none" : "1px solid #cbd5e1",
                     backgroundColor: filter === t.id ? "#0f172a" : "#ffffff",
@@ -435,13 +457,13 @@ export default function Dashboard() {
               ))}
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               {filteredArticles.map((art) => (
                 <article
                   key={art.id}
                   style={{
                     backgroundColor: "#ffffff",
-                    padding: "18px",
+                    padding: "20px",
                     borderRadius: "12px",
                     border: "1px solid #e2e8f0",
                     boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
@@ -453,14 +475,14 @@ export default function Dashboard() {
                       alignItems: "center",
                       justifyContent: "space-between",
                       gap: "8px",
-                      marginBottom: "8px",
+                      marginBottom: "10px",
                     }}
                   >
                     <span
                       style={{
-                        fontSize: "11px",
+                        fontSize: "13px",
                         fontWeight: "bold",
-                        padding: "2px 8px",
+                        padding: "3px 10px",
                         borderRadius: "4px",
                         backgroundColor: "#fef3c7",
                         color: "#92400e",
@@ -468,9 +490,9 @@ export default function Dashboard() {
                     >
                       重要度 {"★".repeat(art.importance)}
                     </span>
-                    <span style={{ fontSize: "11px", color: "#94a3b8" }}>{art.source_name}</span>
+                    <span style={{ fontSize: "13px", color: "#64748b" }}>{art.source_name}</span>
                   </div>
-                  <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 8px 0", lineHeight: "1.4" }}>
+                  <h3 style={{ fontSize: "18px", fontWeight: "bold", margin: "0 0 10px 0", lineHeight: "1.45" }}>
                     <a
                       href={art.article_url}
                       target="_blank"
@@ -480,19 +502,19 @@ export default function Dashboard() {
                       {art.title_ja}
                     </a>
                   </h3>
-                  <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 12px 0", lineHeight: "1.6" }}>
+                  <p style={{ fontSize: "15px", color: "#334155", margin: "0 0 14px 0", lineHeight: "1.65" }}>
                     {art.summary_ja}
                   </p>
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                      gap: "8px",
-                      fontSize: "12px",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                      gap: "10px",
+                      fontSize: "14px",
                       backgroundColor: "#f8fafc",
-                      padding: "12px",
+                      padding: "14px",
                       borderRadius: "8px",
-                      lineHeight: "1.5",
+                      lineHeight: "1.6",
                     }}
                   >
                     <div><strong>🇺🇸 米国株：</strong>{art.impact_us_stocks}</div>
@@ -511,9 +533,6 @@ export default function Dashboard() {
     </div>
   );
 }
-
-
-
 
 
 
