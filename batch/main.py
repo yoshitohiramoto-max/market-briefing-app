@@ -77,7 +77,7 @@ def main():
 {articles}
 """
     # 混雑(503)対策として複数モデルを順番に試行
-    models_to_try = ["gemini-3.8-flash", "gemini-3.8-pro"] , "gemini-3.1-flash-lite"
+    models_to_try = ["gemini-3.8-flash", "gemini-3.8-pro" , "gemini-3.1-flash-lite"]
     response = None
 
     for model_name in models_to_try:
