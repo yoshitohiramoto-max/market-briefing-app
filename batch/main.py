@@ -1,10 +1,13 @@
 import os
+import ssl
 import datetime
 import feedparser
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 from supabase import create_client
+
+ssl._create_default_https_context = ssl._create_unverified_context
 
 RSS_FEEDS = {
     "Bloomberg Markets": "https://bloomberg.com",
