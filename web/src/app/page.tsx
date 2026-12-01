@@ -176,67 +176,101 @@ export default function Dashboard() {
   
 
 
+
+
   return (
-    <div className="min-h-screen">
-      {/* 画面最上部に完全固定されるヘッダー */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b shadow-sm">
-        <div className="max-w-5xl mx-auto px-4 md:px-8 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-xl md:text-2xl font-bold text-slate-900">AI Market & Real Estate Briefing</h1>
-              <p className="text-xs md:text-sm text-slate-500">機関投資家向けメディア監視・クロスアセット解説（{date}）</p>
-            </div>
-            <div className="flex items-center gap-2 no-print">
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border rounded px-3 py-1.5 text-sm bg-white" />
-              <button onClick={exportPPTX} disabled={!articles.length} className="bg-indigo-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-indigo-700 disabled:opacity-40">PPTX出力</button>
-              <button onClick={exportPDF} disabled={!articles.length || exportingPdf} className="bg-slate-800 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-slate-900 disabled:opacity-40">{exportingPdf ? "生成中..." : "PDF保存"}</button>
+    <div style={{ minHeight: "100vh" }}>
+      {/* 画面最上部に強制固定されるヘッダー */}
+      <header
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 9999,
+          backgroundColor: "rgba(255, 255, 255, 0.98)",
+          borderBottom: "1px solid #e2e8f0",
+          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.06)",
+        }}
+      >
+        <div className="max-w-6xl mx-auto px-4 py-2.5">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            {/* 左側：大きめのGemini質問（検索）窓 */}
+            <form onSubmit={askGemini} className="flex-1 flex gap-2 items-stretch no-print">
+              <textarea
+                rows={2}
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    askGemini();
+                  }
+                }}
+                placeholder="✨ Geminiに質問・検索（例：今日の金利動向の不動産への影響は？ / Enterで送信）"
+                style={{ minHeight: "54px" }}
+                className="flex-1 border-2 border-indigo-200 rounded-lg px-3.5 py-2 text-base bg-indigo-50/30 focus:bg-white focus:outline-none focus:border-indigo-500 resize-none leading-snug"
+              />
+              <button
+                type="submit"
+                disabled={!question.trim() || asking || !briefing}
+                className="bg-indigo-600 text-white px-5 rounded-lg text-sm font-bold hover:bg-indigo-700 disabled:opacity-40 whitespace-nowrap"
+              >
+                {asking ? "分析中..." : "質問する"}
+              </button>
+            </form>
+
+            {/* 右側：小さくした英語タイトルと日付・出力ボタン */}
+            <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-1.5 shrink-0">
+              <div className="text-left md:text-right">
+                <h1 className="text-sm font-bold text-slate-800 leading-tight">
+                  AI Market & Real Estate Briefing
+                </h1>
+                <p className="text-[11px] text-slate-500">クロスアセット解説（{date}）</p>
+              </div>
+              <div className="flex items-center gap-1.5 no-print">
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="border rounded px-2 py-1 text-xs bg-white"
+                />
+                <button
+                  onClick={exportPPTX}
+                  disabled={!articles.length}
+                  className="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-medium hover:bg-indigo-700 disabled:opacity-40"
+                >
+                  PPTX
+                </button>
+                <button
+                  onClick={exportPDF}
+                  disabled={!articles.length || exportingPdf}
+                  className="bg-slate-800 text-white px-2.5 py-1 rounded text-xs font-medium hover:bg-slate-900 disabled:opacity-40"
+                >
+                  {exportingPdf ? "..." : "PDF"}
+                </button>
+              </div>
             </div>
           </div>
 
-          {!loading && briefing && (
-            <div className="mt-3 bg-indigo-50/90 p-3 rounded-xl border border-indigo-100 no-print">
-              <form onSubmit={askGemini} className="flex flex-col sm:flex-row gap-2.5 items-stretch">
-                <textarea
-                  rows={2}
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      askGemini();
-                    }
-                  }}
-                  placeholder="✨ Gemini アナリストにいつでも質問（例：今日の金利動向は日本の不動産市況にどう影響しますか？ / Shift+Enterで改行）"
-                  className="flex-1 border border-indigo-200 rounded-lg px-4 py-2 text-base bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y min-h-[58px]"
-                />
-                <button
-                  type="submit"
-                  disabled={!question.trim() || asking}
-                  className="bg-indigo-600 text-white px-6 py-2 rounded-lg text-base font-medium hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap sm:self-stretch flex items-center justify-center"
-                >
-                  {asking ? "分析中..." : "質問する"}
-                </button>
-              </form>
-
-              {answer && (
-                <div className="mt-2.5 bg-white p-4 rounded-lg border border-indigo-100 text-sm text-slate-700 leading-relaxed whitespace-pre-line relative max-h-56 overflow-y-auto shadow-inner">
-                  <button
-                    type="button"
-                    onClick={() => setAnswer("")}
-                    className="sticky top-0 float-right ml-2 text-xs text-slate-400 hover:text-slate-700 bg-slate-100 px-2 py-1 rounded"
-                  >
-                    ✕ 閉じる
-                  </button>
-                  {answer}
-                </div>
-              )}
+          {/* Geminiからの回答表示エリア */}
+          {answer && (
+            <div className="mt-2.5 bg-indigo-50/70 p-3.5 rounded-lg border border-indigo-200 text-sm text-slate-800 leading-relaxed whitespace-pre-line relative max-h-60 overflow-y-auto shadow-inner">
+              <button
+                type="button"
+                onClick={() => setAnswer("")}
+                className="sticky top-0 float-right ml-2 text-xs text-slate-500 hover:text-slate-800 bg-white border px-2 py-0.5 rounded shadow-sm"
+              >
+                ✕ 閉じる
+              </button>
+              {answer}
             </div>
           )}
         </div>
       </header>
 
-      {/* ヘッダーの高さ分だけ上部余白（pt-64 md:pt-52）を確保 */}
-      <main className="max-w-5xl mx-auto px-4 md:px-8 pt-64 md:pt-52 pb-12">
+      {/* 固定ヘッダーの下に本文が隠れないよう上部に余白（paddingTop）を確保 */}
+      <main className="max-w-5xl mx-auto px-4 md:px-8 pb-12" style={{ paddingTop: "110px" }}>
         {loading ? (
           <p className="text-center py-12 text-slate-500">データを読み込み中...</p>
         ) : !briefing ? (
@@ -283,3 +317,5 @@ export default function Dashboard() {
   );
 }
 
+  
+                  
