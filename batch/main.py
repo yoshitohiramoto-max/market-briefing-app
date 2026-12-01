@@ -12,10 +12,7 @@ RSS_FEEDS = {
     "Reuters Markets (via Google)": "https://google.com",
     "Financial Times (via Google)": "https://google.com",
     "WSJ Markets (via Google)": "https://google.com",
-    "日銀・金融政策 (via Google)
-
-
-": "https://google.com",
+    "日銀・金融政策 (via Google)": "https://google.com",
     "不動産流通研究所 R.E.port": "https://re-port.net",
     "J-REIT・国内不動産市況 (via Google)": "https://google.com",
 }
