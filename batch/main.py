@@ -89,7 +89,7 @@ def main():
         "market_summary": result.market_summary
     }, on_conflict="target_date").execute()
 
-    briefing_id = briefing_res.data["id"]
+    briefing_id = briefing_res.data[0]["id"]
 
     for item in result.articles:
         sb.table("analyzed_articles").upsert({
