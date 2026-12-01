@@ -173,107 +173,113 @@ export default function Dashboard() {
 
   const filteredArticles = articles.filter((a) => filter === "ALL" || (a[filter] && !a[filter].includes("限定的")));
 
+  
+
+
   return (
-    <main className="max-w-5xl mx-auto p-4 md:p-8">
-      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm mb-6 pb-4 pt-2 border-b shadow-sm -mx-4 px-4 md:-mx-8 md:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">AI Market & Real Estate Briefing</h1>
-            <p className="text-sm text-slate-500">機関投資家向けメディア監視・クロスアセット解説（{date}）</p>
+    <div className="min-h-screen">
+      {/* 画面最上部に完全固定されるヘッダー */}
+      <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b shadow-sm">
+        <div className="max-w-5xl mx-auto px-4 md:px-8 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl md:text-2xl font-bold text-slate-900">AI Market & Real Estate Briefing</h1>
+              <p className="text-xs md:text-sm text-slate-500">機関投資家向けメディア監視・クロスアセット解説（{date}）</p>
+            </div>
+            <div className="flex items-center gap-2 no-print">
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border rounded px-3 py-1.5 text-sm bg-white" />
+              <button onClick={exportPPTX} disabled={!articles.length} className="bg-indigo-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-indigo-700 disabled:opacity-40">PPTX出力</button>
+              <button onClick={exportPDF} disabled={!articles.length || exportingPdf} className="bg-slate-800 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-slate-900 disabled:opacity-40">{exportingPdf ? "生成中..." : "PDF保存"}</button>
+            </div>
           </div>
-          <div className="flex items-center gap-2 no-print">
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border rounded px-3 py-1.5 text-sm bg-white" />
-            <button onClick={exportPPTX} disabled={!articles.length} className="bg-indigo-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-indigo-700 disabled:opacity-40">PPTX出力</button>
-            <button onClick={exportPDF} disabled={!articles.length || exportingPdf} className="bg-slate-800 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-slate-900 disabled:opacity-40">{exportingPdf ? "生成中..." : "PDF保存"}</button>
-          </div>
-        </div>
 
-        {!loading && briefing && (
-          <div className="mt-4 bg-indigo-50/90 p-3.5 rounded-xl border border-indigo-100 no-print">
-            <form onSubmit={askGemini} className="flex flex-col sm:flex-row gap-2.5 items-stretch">
-              <textarea
-                rows={2}
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    askGemini();
-                  }
-                }}
-                placeholder="✨ Gemini アナリストにいつでも質問（例：今日の金利動向は日本の不動産市況にどう影響しますか？ / Shift+Enterで改行）"
-                className="flex-1 border border-indigo-200 rounded-lg px-4 py-2.5 text-base bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y min-h-[60px]"
-              />
-              <button
-                type="submit"
-                disabled={!question.trim() || asking}
-                className="bg-indigo-600 text-white px-6 py-2.5 rounded-lg text-base font-medium hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap sm:self-stretch flex items-center justify-center"
-              >
-                {asking ? "分析中..." : "質問する"}
-              </button>
-            </form>
-
-            {answer && (
-              <div className="mt-3 bg-white p-4 rounded-lg border border-indigo-100 text-sm text-slate-700 leading-relaxed whitespace-pre-line relative max-h-60 overflow-y-auto shadow-inner">
+          {!loading && briefing && (
+            <div className="mt-3 bg-indigo-50/90 p-3 rounded-xl border border-indigo-100 no-print">
+              <form onSubmit={askGemini} className="flex flex-col sm:flex-row gap-2.5 items-stretch">
+                <textarea
+                  rows={2}
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      askGemini();
+                    }
+                  }}
+                  placeholder="✨ Gemini アナリストにいつでも質問（例：今日の金利動向は日本の不動産市況にどう影響しますか？ / Shift+Enterで改行）"
+                  className="flex-1 border border-indigo-200 rounded-lg px-4 py-2 text-base bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y min-h-[58px]"
+                />
                 <button
-                  type="button"
-                  onClick={() => setAnswer("")}
-                  className="sticky top-0 float-right ml-2 text-xs text-slate-400 hover:text-slate-700 bg-slate-100 px-2 py-1 rounded"
+                  type="submit"
+                  disabled={!question.trim() || asking}
+                  className="bg-indigo-600 text-white px-6 py-2 rounded-lg text-base font-medium hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap sm:self-stretch flex items-center justify-center"
                 >
-                  ✕ 閉じる
+                  {asking ? "分析中..." : "質問する"}
                 </button>
-                {answer}
-              </div>
-            )}
-          </div>
-        )}
+              </form>
+
+              {answer && (
+                <div className="mt-2.5 bg-white p-4 rounded-lg border border-indigo-100 text-sm text-slate-700 leading-relaxed whitespace-pre-line relative max-h-56 overflow-y-auto shadow-inner">
+                  <button
+                    type="button"
+                    onClick={() => setAnswer("")}
+                    className="sticky top-0 float-right ml-2 text-xs text-slate-400 hover:text-slate-700 bg-slate-100 px-2 py-1 rounded"
+                  >
+                    ✕ 閉じる
+                  </button>
+                  {answer}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </header>
 
-      {loading ? (
-        <p className="text-center py-12 text-slate-500">データを読み込み中...</p>
-      ) : !briefing ? (
-        <p className="text-center py-12 text-slate-500">この日付のレポートはまだありません。</p>
-      ) : (
-        <>
-          <section className="bg-white p-6 rounded-xl shadow-sm border mb-6">
-            <h2 className="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-2">本日のマーケット全体総括</h2>
-            <p className="text-slate-700 leading-relaxed whitespace-pre-line">{briefing.market_summary}</p>
-          </section>
+      {/* ヘッダーの高さ分だけ上部余白（pt-64 md:pt-52）を確保 */}
+      <main className="max-w-5xl mx-auto px-4 md:px-8 pt-64 md:pt-52 pb-12">
+        {loading ? (
+          <p className="text-center py-12 text-slate-500">データを読み込み中...</p>
+        ) : !briefing ? (
+          <p className="text-center py-12 text-slate-500">この日付のレポートはまだありません。</p>
+        ) : (
+          <>
+            <section className="bg-white p-6 rounded-xl shadow-sm border mb-6">
+              <h2 className="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-2">本日のマーケット全体総括</h2>
+              <p className="text-slate-700 leading-relaxed whitespace-pre-line">{briefing.market_summary}</p>
+            </section>
 
-          <div className="flex flex-wrap gap-2 mb-6 no-print">
-            {tabs.map((t) => (
-              <button key={t.id} onClick={() => setFilter(t.id)} className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${filter === t.id ? "bg-slate-900 text-white" : "bg-white border text-slate-600 hover:bg-slate-100"}`}>{t.label}</button>
-            ))}
-          </div>
+            <div className="flex flex-wrap gap-2 mb-6 no-print">
+              {tabs.map((t) => (
+                <button key={t.id} onClick={() => setFilter(t.id)} className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${filter === t.id ? "bg-slate-900 text-white" : "bg-white border text-slate-600 hover:bg-slate-100"}`}>{t.label}</button>
+              ))}
+            </div>
 
-          <div className="space-y-4">
-            {filteredArticles.map((art) => (
-              <article key={art.id} className="bg-white p-6 rounded-xl shadow-sm border">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-amber-100 text-amber-800">重要度 {"★".repeat(art.importance)}</span>
-                  <span className="text-xs text-slate-400">{art.source_name}</span>
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 mb-2">
-                  <a href={art.article_url} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 underline decoration-slate-300">{art.title_ja}</a>
-                </h3>
-                <p className="text-sm text-slate-600 mb-4 leading-relaxed">{art.summary_ja}</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-lg">
-                  <div><span className="font-bold text-slate-800">🇺🇸 米国株：</span>{art.impact_us_stocks}</div>
-                  <div><span className="font-bold text-slate-800">🇯🇵 日本株：</span>{art.impact_jp_stocks}</div>
-                  <div><span className="font-bold text-slate-800">💱 FX為替：</span>{art.impact_fx}</div>
-                  <div><span className="font-bold text-slate-800">📈 債券金利：</span>{art.impact_bonds_rates}</div>
-                  <div><span className="font-bold text-slate-800">🛢️ 商品：</span>{art.impact_commodities}</div>
-                  <div><span className="font-bold text-indigo-700">🏢 日本不動産：</span>{art.impact_jp_realestate}</div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </>
-      )}
-    </main>
+            <div className="space-y-4">
+              {filteredArticles.map((art) => (
+                <article key={art.id} className="bg-white p-6 rounded-xl shadow-sm border">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-amber-100 text-amber-800">重要度 {"★".repeat(art.importance)}</span>
+                    <span className="text-xs text-slate-400">{art.source_name}</span>
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 mb-2">
+                    <a href={art.article_url} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 underline decoration-slate-300">{art.title_ja}</a>
+                  </h3>
+                  <p className="text-sm text-slate-600 mb-4 leading-relaxed">{art.summary_ja}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-lg">
+                    <div><span className="font-bold text-slate-800">🇺🇸 米国株：</span>{art.impact_us_stocks}</div>
+                    <div><span className="font-bold text-slate-800">🇯🇵 日本株：</span>{art.impact_jp_stocks}</div>
+                    <div><span className="font-bold text-slate-800">💱 FX為替：</span>{art.impact_fx}</div>
+                    <div><span className="font-bold text-slate-800">📈 債券金利：</span>{art.impact_bonds_rates}</div>
+                    <div><span className="font-bold text-slate-800">🛢️ 商品：</span>{art.impact_commodities}</div>
+                    <div><span className="font-bold text-indigo-700">🏢 日本不動産：</span>{art.impact_jp_realestate}</div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
   );
 }
-
-
-
 
