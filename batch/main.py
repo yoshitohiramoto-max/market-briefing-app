@@ -98,3 +98,150 @@ def fetch_recent_articles():
 
 
 
+
+def main():
+    articles = fetch_recent_articles()
+    if not articles:
+        print("No articles fetched.")
+        return
+
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    prompt = f"""
+あなたは世界の機関投資家向けリサーチアナリストです。
+以下の最新ニュース一覧から、重要なニュース上位40件を厳選し、各アセットへの波及影響を解説してください。
+
+【選定と並び順の最優先ルール】
+1. 以下の優先カテゴリ順（1〜5）でニュースを厳選し、40件の中にバランスよく含めてください。
+   - 1位（category_order=1, category_label="メキシコペソ・為替"）：メキシコペソ円、メキシコ中銀（Banxico）、ドル円、米国経済や原油からの為替波及
+   - 2位（category_order=2, category_label="米国株式"）：S&P500、NASDAQ、米ハイテク株、米企業決算など
+   - 3位（category_order=3, category_label="米国債券・金利"）：米国債利回り、FRBの金融政策、インフレ指標など
+   - 4位（category_order=4, category_label="金・ゴールド"）：金価格、中央銀行の金購入、実質金利や地政学リスクとの連動
+   - 5位（category_order=5, category_label="その他"）：日本株、金以外のコモディティ、日本国内の不動産・J-REITなど
+2. 出力配列 `articles` は、必ず `category_order` の昇順（1→2→3→4→5）に並べ、さらに同じカテゴリ内では「似たテーマ・関連する話題同士が近くに連続して並び、かつ重要度が高い順」になるように並べてください。
+3. 各アセット影響欄（`impact_〜`）は、その記事が該当アセットに直接関係する場合のみ具体的な影響を記載し、直接の材料がない場合は推測や無理なこじつけをせず、必ず『直接的影響は限定的』とだけ記載してください。
+4. 各記事の入力データにある `summary`（RSS本文・抜粋）は、省略せずそのまま `rss_summary_original` に格納し、その忠実な日本語訳を `rss_summary_ja` に出力してください。
+5. 入力データにある `published_at`（公開日時）もそのまま `published_at` に格納してください。
+
+ニュース一覧:
+{articles}
+"""
+
+    models_to_try = ["gemini-3.8-flash", "gemini-3.8-pro", "gemini-3.1-flash-lite"]
+    response = None
+
+    for model_name in models_to_try:
+        try:
+            print(f"AI分析を実行中... 使用モデル: {model_name}")
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=DailyBriefingOutput,
+                    temperature=0.2,
+                    max_output_tokens=65536,
+                ),
+            )
+            print(f"{model_name} で生成に成功しました！")
+            break
+        except Exception as e:
+            print(f"{model_name} でエラー発生: {e}")
+            time.sleep(5)
+
+    if response is None:
+        raise RuntimeError("すべてのGeminiモデルで生成に失敗しました。")
+
+    result = DailyBriefingOutput.model_validate_json(response.text)
+    sorted_articles = sorted(
+        result.articles,
+        key=lambda x: (x.category_order, -x.importance)
+    )
+
+    jst = datetime.timezone(datetime.timedelta(hours=9))
+    now_jst = datetime.datetime.now(jst)
+    today_str = now_jst.strftime("%Y-%m-%d")
+    tomorrow_str = (now_jst + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    fetched_time_str = now_jst.strftime("%Y/%m/%d %H:%M JST")
+
+    is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    print(f"実行モード: {'手動速報(workflow_dispatch)' if is_manual else '定期朝バッチ(schedule)'}")
+
+    sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+
+    briefing_res = sb.table("daily_briefings").upsert({
+        "target_date": today_str,
+        "market_summary": result.market_summary
+    }, on_conflict="target_date").execute()
+    today_briefing_id = briefing_res.data[0]["id"]
+
+    existing_today_res = sb.table("analyzed_articles").select("article_url").eq("target_date", today_str).execute()
+    existing_today_urls = {row["article_url"] for row in (existing_today_res.data or [])}
+
+    tomorrow_briefing_id = None
+    if is_manual:
+        tmr_check = sb.table("daily_briefings").select("id").eq("target_date", tomorrow_str).maybe_single().execute()
+        if tmr_check.data:
+            tomorrow_briefing_id = tmr_check.data["id"]
+        else:
+            tmr_res = sb.table("daily_briefings").insert({
+                "target_date": tomorrow_str,
+                "market_summary": "（※前日の速報記事を先行表示中。翌朝6:30に全体総括が更新されます）"
+            }).execute()
+            tomorrow_briefing_id = tmr_res.data[0]["id"]
+
+    saved_count = 0
+    for item in sorted_articles:
+        base_record = {
+            "source_name": item.source_name,
+            "original_title": item.original_title,
+            "title_ja": item.title_ja,
+            "article_url": item.article_url,
+            "published_at": item.published_at,
+            "fetched_at": fetched_time_str,
+            "category_order": item.category_order,
+            "category_label": item.category_label,
+            "importance": item.importance,
+            "rss_summary_original": item.rss_summary_original,
+            "rss_summary_ja": item.rss_summary_ja,
+            "summary_ja": item.summary_ja,
+            "impact_us_stocks": item.impact_us_stocks,
+            "impact_bonds_rates": item.impact_bonds_rates,
+            "impact_gold": item.impact_gold,
+            "impact_fx": item.impact_fx,
+            "impact_jp_stocks": item.impact_jp_stocks,
+            "impact_commodities": item.impact_commodities,
+            "impact_jp_realestate": item.impact_jp_realestate,
+        }
+
+        if is_manual:
+            if item.article_url in existing_today_urls:
+                continue
+            sb.table("analyzed_articles").upsert({
+                **base_record,
+                "briefing_id": today_briefing_id,
+                "target_date": today_str,
+                "fetch_tag": "追加",
+            }, on_conflict="target_date,article_url").execute()
+
+            sb.table("analyzed_articles").upsert({
+                **base_record,
+                "briefing_id": tomorrow_briefing_id,
+                "target_date": tomorrow_str,
+                "fetch_tag": "既存",
+            }, on_conflict="target_date,article_url").execute()
+            saved_count += 1
+        else:
+            sb.table("analyzed_articles").upsert({
+                **base_record,
+                "briefing_id": today_briefing_id,
+                "target_date": today_str,
+                "fetch_tag": None,
+            }, on_conflict="target_date,article_url").execute()
+            saved_count += 1
+
+    print(f"Successfully saved {saved_count} articles for {today_str}.")
+
+if __name__ == "__main__":
+    main()
+
+
