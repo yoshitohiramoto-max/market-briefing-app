@@ -178,16 +178,20 @@ def main():
     existing_today_urls = {row["article_url"] for row in (existing_today_res.data or [])}
 
     tomorrow_briefing_id = None
+    
+
     if is_manual:
-        tmr_check = sb.table("daily_briefings").select("id").eq("target_date", tomorrow_str).maybe_single().execute()
-        if tmr_check.data:
-            tomorrow_briefing_id = tmr_check.data["id"]
+        tmr_check = sb.table("daily_briefings").select("id").eq("target_date", tomorrow_str).execute()
+        if tmr_check.data and len(tmr_check.data) > 0:
+            tomorrow_briefing_id = tmr_check.data[0]["id"]
         else:
             tmr_res = sb.table("daily_briefings").insert({
                 "target_date": tomorrow_str,
                 "market_summary": "（※前日の速報記事を先行表示中。翌朝6:30に全体総括が更新されます）"
             }).execute()
             tomorrow_briefing_id = tmr_res.data[0]["id"]
+
+
 
     saved_count = 0
     for item in sorted_articles:
