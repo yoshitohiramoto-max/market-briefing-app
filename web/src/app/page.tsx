@@ -67,11 +67,37 @@ export default function Dashboard() {
   const triggerBatch = async () => {
     if (triggering) return;
     setTriggering(true);
-    setBatchMsg("");
+    setBatchMsg("⏳ 速報バッチを起動中...");
     try {
       const res = await fetch("/api/trigger-batch", { method: "POST" });
       const data = await res.json();
-      setBatchMsg(data.error ? `⚠️ ${data.error}` : `✅ ${data.message}`);
+      if (data.error) {
+        setBatchMsg("⚠️ " + data.error);
+        setTriggering(false);
+        return;
+      }
+
+      const startTime = (data.startedAt || Date.now()) - 10000;
+      setBatchMsg("⏳ AIが最新ニュースを収集・分析中...（完了後に自動で画面を更新します）");
+
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const statusRes = await fetch("/api/trigger-batch");
+        const statusData = await statusRes.json();
+
+        if (statusData.createdAt >= startTime && statusData.status === "completed") {
+          await loadData(date);
+          if (statusData.conclusion === "success") {
+            setBatchMsg("✅ 最新ニュースの取得が完了し、画面を自動更新しました！");
+          } else {
+            setBatchMsg("⚠️ バッチは終了しましたが一部エラーが発生しました（結果: " + statusData.conclusion + "）");
+          }
+          setTriggering(false);
+          return;
+        }
+      }
+
+      setBatchMsg("⚠️ タイムアウトしました。右の「再読込」ボタンを押して確認してください。");
     } catch {
       setBatchMsg("⚠️ 通信エラーが発生しました。");
     } finally {
@@ -109,6 +135,9 @@ export default function Dashboard() {
   const filteredArticles = articles.filter(
     (a) => filter === "ALL" || (a[filter] && !a[filter].includes("限定的"))
   );
+
+
+
 
 
 
