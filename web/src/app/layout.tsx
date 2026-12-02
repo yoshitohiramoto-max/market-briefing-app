@@ -1,6 +1,10 @@
+
+
+import "./globals.css";
+
 export const metadata = {
   title: "AI マーケット朝刊ダッシュボード",
-  description: "毎日の経済・不動産ニュースをAIが6アセット別に解説",
+  description: "毎日の経済・不動産ニュースをAIがアセット別に解説",
 };
 
 export default function RootLayout({
@@ -10,10 +14,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ja">
-      <head>
-        <script src="https://tailwindcss.com"></script>
-      </head>
-      <body className="bg-slate-50 text-slate-800">{children}</body>
+      <body className="bg-slate-50 text-slate-900 antialiased">{children}</body>
     </html>
   );
 }
