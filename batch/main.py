@@ -27,6 +27,8 @@ RSS_FEEDS = {
 
 
 
+
+
 class ArticleAnalysis(BaseModel):
     original_title: str
     title_ja: str = Field(description="日本語の分かりやすい見出し")
@@ -39,13 +41,13 @@ class ArticleAnalysis(BaseModel):
     rss_summary_original: str = Field(description="入力されたRSSのsummary（本文・抜粋）原文を省略せずそのまま出力（HTMLタグは除去済み）")
     rss_summary_ja: str = Field(description="入力されたRSSのsummary（本文・抜粋）原文の忠実な日本語訳（元が日本語ならそのまま記載）")
     summary_ja: str = Field(description="記事の要点を3行程度でまとめた投資家向け日本語要約")
-    impact_us_stocks: str = Field(description="米国株への影響（関連なければ『直接的影響は限定的』）")
-    impact_bonds_rates: str = Field(description="米国債券・日米およびメキシコ金利への影響")
-    impact_gold: str = Field(description="金（ゴールド）価格への影響")
-    impact_fx: str = Field(description="FX・為替（特にメキシコペソ円とドル円）への影響")
-    impact_jp_stocks: str = Field(description="日本株への影響")
-    impact_commodities: str = Field(description="金以外のコモディティ（原油・銅など）への影響")
-    impact_jp_realestate: str = Field(description="日本国内の不動産・J-REIT・ローン金利への波及影響")
+    impact_us_stocks: str = Field(description="米国株への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
+    impact_bonds_rates: str = Field(description="米国債券・日米およびメキシコ金利への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
+    impact_gold: str = Field(description="金（ゴールド）価格への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
+    impact_fx: str = Field(description="FX・為替（特にメキシコペソ円とドル円）への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
+    impact_jp_stocks: str = Field(description="日本株への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
+    impact_commodities: str = Field(description="金以外のコモディティ（原油・銅など）への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
+    impact_jp_realestate: str = Field(description="日本国内の不動産・J-REIT・ローン金利への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
 
 class DailyBriefingOutput(BaseModel):
     market_summary: str = Field(description="本日の世界市場（メキシコペソ円・米国株・米国債・金を軸とした全体の流れと日本市場への波及）の総括（450字程度）")
@@ -92,6 +94,7 @@ def fetch_recent_articles():
                     "url": link
                 })
     return collected
+
 
 
 
