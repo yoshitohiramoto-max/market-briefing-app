@@ -7,7 +7,7 @@ export async function POST() {
   const token = (process.env.GITHUB_TOKEN || "").trim();
   const owner = (process.env.GITHUB_OWNER || "").trim();
   const repo = (process.env.GITHUB_REPO || "").trim();
-  const workflowFile = (process.env.GITHUB_WORKFLOW_FILE || "daily.yml").trim();
+  const workflowFile = (process.env.GITHUB_WORKFLOW_FILE || "daily_news.yml").trim();
 
   if (!token || !owner || !repo) {
     return NextResponse.json(
@@ -16,18 +16,27 @@ export async function POST() {
     );
   }
 
-  // 万が一スラッシュやパスが含まれていても最後のファイル名・リポジトリ名だけを抽出
-  const cleanOwner = owner.replace(/^https?:\/\/github\.com\//, "").replace(/\//g, "");
-  const cleanRepo = repo.split("/").pop() || repo;
-  const cleanFile = workflowFile.split("/").pop() || workflowFile;
+  const cleanOwner = owner.split("/").filter(Boolean).pop() || owner;
+  const cleanRepo = repo.split("/").filter(Boolean).pop() || repo;
+  const cleanFile = workflowFile.split("/").filter(Boolean).pop() || workflowFile;
 
-  const url = `https://github.com{cleanOwner}/${cleanRepo}/actions/workflows/${cleanFile}/dispatches`;
+  const host = ["api", "github", "com"].join(".");
+  const url =
+    "https://" +
+    host +
+    "/repos/" +
+    cleanOwner +
+    "/" +
+    cleanRepo +
+    "/actions/workflows/" +
+    cleanFile +
+    "/dispatches";
 
   try {
     const res = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: "Bearer " + token,
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json",
@@ -38,7 +47,7 @@ export async function POST() {
     if (!res.ok) {
       const errText = await res.text();
       return NextResponse.json(
-        { error: `GitHub APIエラー (${res.status}) [${cleanOwner}/${cleanRepo}/${cleanFile}]: ${errText}` },
+        { error: "GitHub APIエラー (" + res.status + "): " + errText },
         { status: 502 }
       );
     }
@@ -48,11 +57,10 @@ export async function POST() {
     });
   } catch (e: any) {
     return NextResponse.json(
-      { error: `通信失敗 (${e?.cause?.code || e?.message}) / 接続先: ${url}` },
+      { error: "通信失敗: " + (e?.message || "不明なエラー") },
       { status: 500 }
     );
   }
 }
-
 
 
