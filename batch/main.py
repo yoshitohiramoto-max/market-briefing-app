@@ -20,13 +20,9 @@ RSS_FEEDS = {
     "Reuters Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:reuters" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
     "Financial Times (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:ft" + "." + "com+when:1d&hl=en-US&gl=US&ceid=US:en",
     "WSJ Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:wsj" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
-    # ほか主要な経済・金融系RSSフィードの定義（省略・短縮）
     "Yahoo!ニュース 経済": "https://news" + "." + "yahoo" + "." + "co" + "." + "jp/rss/categories/business" + "." + "xml",
     "NHK 経済ニュース": "https://www3" + "." + "nhk" + "." + "or" + "." + "jp/rss/news/cat5" + "." + "xml",
 }
-
-
-
 
 
 class ArticleAnalysis(BaseModel):
@@ -49,13 +45,23 @@ class ArticleAnalysis(BaseModel):
     impact_commodities: str = Field(description="金以外のコモディティ（原油・銅など）への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
     impact_jp_realestate: str = Field(description="日本国内の不動産・J-REIT・ローン金利への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
 
+
+class RebalanceSuggestion(BaseModel):
+    macro_regime: str = Field(description="現在のマクロ環境判定（例：金利低下・円高進行フェーズ / インフレ再燃・金利上昇フェーズなど）")
+    rebalance_advice: str = Field(description="UBS(4億)・現預金(1億)・不動産ローン(上限2億)・日本株(8000万)の全体ポートフォリオに対する具体的なリバランス・資金配分サジェスト（300字程度）")
+    priority_sectors: list[str] = Field(description="本日のマクロ環境を踏まえ、日本株8,000万円枠で優先して狙うべき業種・テーマ（例：['銀行・保険', '内需ディフェンシブ', '総合商社']）")
+
+
 class DailyBriefingOutput(BaseModel):
     market_summary: str = Field(description="本日の世界市場（メキシコペソ円・米国株・米国債・金を軸とした全体の流れと日本市場への波及）の総括（450字程度）")
+    rebalance: RebalanceSuggestion = Field(description="5億円全体の資産配分に対する本日のリバランス方針")
     articles: list[ArticleAnalysis] = Field(description="優先カテゴリ順に厳選した重要ニュース上位40件")
+
 
 def clean_html(raw_html: str) -> str:
     clean_text = re.sub(r"<.*?>", " ", raw_html)
     return re.sub(r"\s+", " ", clean_text).strip()
+
 
 def extract_rss_body(entry) -> str:
     raw_text = ""
@@ -65,6 +71,7 @@ def extract_rss_body(entry) -> str:
         raw_text = entry.get("summary", "") or entry.get("description", "")
     return clean_html(raw_text)
 
+
 def format_published_jst(entry) -> str:
     parsed = entry.get("published_parsed") or entry.get("updated_parsed")
     if parsed:
@@ -73,6 +80,7 @@ def format_published_jst(entry) -> str:
         dt = datetime.datetime.fromtimestamp(ts, tz=jst)
         return dt.strftime("%Y/%m/%d %H:%M JST")
     return entry.get("published", "") or entry.get("updated", "") or "日時不明"
+
 
 def fetch_recent_articles():
     collected = []
@@ -96,14 +104,30 @@ def fetch_recent_articles():
     return collected
 
 
-
-
-
 def main():
     articles = fetch_recent_articles()
     if not articles:
         print("No articles fetched.")
         return
+
+    sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+
+    alloc_row = None
+    alloc_summary = "UBS運用枠=40000万円, 流動性資金=5000万円, 短期定期=5000万円, 日本株目標=8000万円, 不動産=0万円, ロンバード借入=0万円"
+    try:
+        alloc_res = sb.table("asset_allocation").select("*").limit(1).execute()
+        if alloc_res.data:
+            alloc_row = alloc_res.data[0]
+            alloc_summary = (
+                f"UBS運用枠={alloc_row.get('ubs_core_jpy', 40000)}万円, "
+                f"流動性資金={alloc_row.get('liquid_cash_jpy', 5000)}万円, "
+                f"短期定期={alloc_row.get('time_deposit_jpy', 5000)}万円, "
+                f"日本株目標={alloc_row.get('jp_stocks_target_jpy', 8000)}万円, "
+                f"不動産={alloc_row.get('real_estate_jpy', 0)}万円, "
+                f"ロンバード借入={alloc_row.get('lombard_loan_jpy', 0)}万円"
+            )
+    except Exception as e:
+        print(f"資産配分テーブルの読み込みスキップ: {e}")
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     prompt = f"""
@@ -121,17 +145,23 @@ def main():
 3. 各アセット影響欄（`impact_〜`）は、その記事が該当アセットに直接関係する場合のみ具体的な影響を記載し、直接の材料がない場合は推測や無理なこじつけをせず、必ず『直接的影響は限定的』とだけ記載してください。
 4. 各記事の入力データにある `summary`（RSS本文・抜粋）は、省略せずそのまま `rss_summary_original` に格納し、その忠実な日本語訳を `rss_summary_ja` に出力してください。
 5. 入力データにある `published_at`（公開日時）もそのまま `published_at` に格納してください。
+6. 現在の全体ポートフォリオ状況【{alloc_summary}】および、UBS運用枠4億円・流動性5,000万円・短期定期5,000万円・日本株目標8,000万円・ロンバードローン上限2億円（不動産頭金用）の設計前提に基づき、本日のマクロ環境を踏まえた具体的なリバランス方針（`rebalance`）も出力してください。
 
 ニュース一覧:
 {articles}
 """
 
-    models_to_try = ["gemini-3.8-flash", "gemini-3.8-pro", "gemini-3.1-flash-lite"]
+    models_to_try = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+        "gemini-2.0-flash",
+    ]
     response = None
 
-    for model_name in models_to_try:
+    for i, model_name in enumerate(models_to_try):
         try:
-            print(f"AI分析を実行中... 使用モデル: {model_name}")
+            print(f"AI分析を実行中 ({i+1}/{len(models_to_try)})... 使用モデル: {model_name}")
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
@@ -146,7 +176,7 @@ def main():
             break
         except Exception as e:
             print(f"{model_name} でエラー発生: {e}")
-            time.sleep(5)
+            time.sleep(10)
 
     if response is None:
         raise RuntimeError("すべてのGeminiモデルで生成に失敗しました。")
@@ -166,7 +196,20 @@ def main():
     is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
     print(f"実行モード: {'手動速報(workflow_dispatch)' if is_manual else '定期朝バッチ(schedule)'}")
 
-    sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+    try:
+        rebalance_payload = {
+            "macro_regime": result.rebalance.macro_regime,
+            "rebalance_advice": result.rebalance.rebalance_advice,
+            "priority_sectors": result.rebalance.priority_sectors,
+            "updated_at": now_jst.isoformat(),
+        }
+        if alloc_row and alloc_row.get("id"):
+            sb.table("asset_allocation").update(rebalance_payload).eq("id", alloc_row["id"]).execute()
+        else:
+            sb.table("asset_allocation").insert(rebalance_payload).execute()
+        print("リバランス方針をSupabaseに保存しました。")
+    except Exception as e:
+        print(f"リバランス方針の保存スキップ: {e}")
 
     briefing_res = sb.table("daily_briefings").upsert({
         "target_date": today_str,
@@ -178,7 +221,6 @@ def main():
     existing_today_urls = {row["article_url"] for row in (existing_today_res.data or [])}
 
     tomorrow_briefing_id = None
-    
 
     if is_manual:
         tmr_check = sb.table("daily_briefings").select("id").eq("target_date", tomorrow_str).execute()
@@ -190,8 +232,6 @@ def main():
                 "market_summary": "（※前日の速報記事を先行表示中。翌朝6:30に全体総括が更新されます）"
             }).execute()
             tomorrow_briefing_id = tmr_res.data[0]["id"]
-
-
 
     saved_count = 0
     for item in sorted_articles:
@@ -245,7 +285,9 @@ def main():
 
     print(f"Successfully saved {saved_count} articles for {today_str}.")
 
+
 if __name__ == "__main__":
     main()
+
 
 
