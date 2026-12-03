@@ -137,18 +137,20 @@ def main():
 {articles}
 """
 
-    models_to_try = [
-        "gemini-3.5-flash-lite",
-        "gemini-3.5-flash-lite",
-        "gemini-4-hydrogen",
-        "gemini-3.8-flash",
+    retry_plan = [
+        ("gemini-3.5-flash-lite", 15),
+        ("gemini-3.5-flash-lite", 30),
+        ("gemini-3.8-flash", 60),
+        ("gemini-3.8-flash", 120),
+        ("gemini-4-hydrogen", 180),
+        ("gemini-3.5-flash-lite", 0),
     ]
 
     response = None
 
-    for i, model_name in enumerate(models_to_try):
+    for i, (model_name, wait_sec) in enumerate(retry_plan):
         try:
-            print(f"AI分析を実行中 ({i+1}/{len(models_to_try)})... 使用モデル: {model_name}")
+            print(f"AI分析を実行中 ({i+1}/{len(retry_plan)})... 使用モデル: {model_name}")
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
@@ -163,9 +165,9 @@ def main():
             break
         except Exception as e:
             print(f"{model_name} でエラー発生: {e}")
-            time.sleep(10)
-
-
+            if wait_sec > 0:
+                print(f"サーバー混雑のため {wait_sec} 秒待機してからリトライします...")
+                time.sleep(wait_sec)
 
     if response is None:
         raise RuntimeError("すべてのGeminiモデルで生成に失敗しました。")
