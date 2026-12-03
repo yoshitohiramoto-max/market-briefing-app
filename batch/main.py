@@ -20,13 +20,9 @@ RSS_FEEDS = {
     "Reuters Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:reuters" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
     "Financial Times (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:ft" + "." + "com+when:1d&hl=en-US&gl=US&ceid=US:en",
     "WSJ Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:wsj" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
-    # ほか主要な経済・金融系RSSフィードの定義（省略・短縮）
     "Yahoo!ニュース 経済": "https://news" + "." + "yahoo" + "." + "co" + "." + "jp/rss/categories/business" + "." + "xml",
     "NHK 経済ニュース": "https://www3" + "." + "nhk" + "." + "or" + "." + "jp/rss/news/cat5" + "." + "xml",
 }
-
-
-
 
 
 class ArticleAnalysis(BaseModel):
@@ -67,6 +63,7 @@ def clean_html(raw_html: str) -> str:
     clean_text = re.sub(r"<.*?>", " ", raw_html)
     return re.sub(r"\s+", " ", clean_text).strip()
 
+
 def extract_rss_body(entry) -> str:
     raw_text = ""
     if "content" in entry and entry.content:
@@ -74,6 +71,7 @@ def extract_rss_body(entry) -> str:
     if not raw_text:
         raw_text = entry.get("summary", "") or entry.get("description", "")
     return clean_html(raw_text)
+
 
 def format_published_jst(entry) -> str:
     parsed = entry.get("published_parsed") or entry.get("updated_parsed")
@@ -83,6 +81,7 @@ def format_published_jst(entry) -> str:
         dt = datetime.datetime.fromtimestamp(ts, tz=jst)
         return dt.strftime("%Y/%m/%d %H:%M JST")
     return entry.get("published", "") or entry.get("updated", "") or "日時不明"
+
 
 def fetch_recent_articles():
     collected = []
@@ -106,14 +105,30 @@ def fetch_recent_articles():
     return collected
 
 
-
-
-
 def main():
     articles = fetch_recent_articles()
     if not articles:
         print("No articles fetched.")
         return
+
+    sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+
+    alloc_row = None
+    alloc_summary = "UBS運用枠=40000万円, 流動性資金=5000万円, 短期定期=5000万円, 日本株目標=8000万円, 不動産=0万円, ロンバード借入=0万円"
+    try:
+        alloc_res = sb.table("asset_allocation").select("*").limit(1).execute()
+        if alloc_res.data:
+            alloc_row = alloc_res.data[0]
+            alloc_summary = (
+                f"UBS運用枠={alloc_row.get('ubs_core_jpy', 40000)}万円, "
+                f"流動性資金={alloc_row.get('liquid_cash_jpy', 5000)}万円, "
+                f"短期定期={alloc_row.get('time_deposit_jpy', 5000)}万円, "
+                f"日本株目標={alloc_row.get('jp_stocks_target_jpy', 8000)}万円, "
+                f"不動産={alloc_row.get('real_estate_jpy', 0)}万円, "
+                f"ロンバード借入={alloc_row.get('lombard_loan_jpy', 0)}万円"
+            )
+    except Exception as e:
+        print(f"資産配分テーブルの読み込みスキップ: {e}")
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     prompt = f"""
@@ -187,7 +202,20 @@ def main():
     is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
     print(f"実行モード: {'手動速報(workflow_dispatch)' if is_manual else '定期朝バッチ(schedule)'}")
 
-    sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+    try:
+        rebalance_payload = {
+            "macro_regime": result.rebalance.macro_regime,
+            "rebalance_advice": result.rebalance.rebalance_advice,
+            "priority_sectors": result.rebalance.priority_sectors,
+            "updated_at": now_jst.isoformat(),
+        }
+        if alloc_row and alloc_row.get("id"):
+            sb.table("asset_allocation").update(rebalance_payload).eq("id", alloc_row["id"]).execute()
+        else:
+            sb.table("asset_allocation").insert(rebalance_payload).execute()
+        print("リバランス方針をSupabaseに保存しました。")
+    except Exception as e:
+        print(f"リバランス方針の保存スキップ: {e}")
 
     briefing_res = sb.table("daily_briefings").upsert({
         "target_date": today_str,
@@ -209,7 +237,6 @@ def main():
     existing_today_urls = {row["article_url"] for row in (existing_today_res.data or [])}
 
     tomorrow_briefing_id = None
-    
 
     if is_manual:
         tmr_check = sb.table("daily_briefings").select("id").eq("target_date", tomorrow_str).execute()
@@ -221,8 +248,6 @@ def main():
                 "market_summary": "（※前日の速報記事を先行表示中。翌朝6:30に全体総括が更新されます）"
             }).execute()
             tomorrow_briefing_id = tmr_res.data[0]["id"]
-
-
 
     saved_count = 0
     for item in sorted_articles:
@@ -276,7 +301,9 @@ def main():
 
     print(f"Successfully saved {saved_count} articles for {today_str}.")
 
+
 if __name__ == "__main__":
     main()
+
 
 
