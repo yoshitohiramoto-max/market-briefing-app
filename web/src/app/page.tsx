@@ -340,8 +340,23 @@ export default function Dashboard() {
           </div>
         )}
 
+        {mainTab === "REBALANCE" ? (
+          <RebalanceTab
+            allocation={allocation}
+            supabase={supabase}
+            onUpdated={() => loadData(date)}
+          />
+        ) : mainTab === "JP_STOCKS" ? (
+          <JpStocksTab
+            picks={jpPicks}
+            portfolio={jpPortfolio}
+            supabase={supabase}
+            onUpdated={() => loadData(date)}
+          />
+        ) : (
 
-        {loading ? (
+
+        loading ? (
           <p className="py-12 text-center text-base text-slate-500">
             データを読み込み中...
           </p>
@@ -493,7 +508,7 @@ export default function Dashboard() {
               })}
             </div>
           </>
-        )}
+        )}）
       </main>
     </div>
   );
