@@ -145,27 +145,6 @@ export default function JpStocksTab({
 
       {subTab === "PICKS" ? (
         <div className="space-y-3">
-          {/* A/B/C 枠フィルター */}
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: "ALL", label: "すべて" },
-              { id: "A", label: "A枠：長期高配当" },
-              { id: "B", label: "B枠：中期イベント" },
-              { id: "C", label: "C枠：短期リバウンド" },
-            ].map((b) => (
-              <button
-                key={b.id}
-                onClick={() => setBucketFilter(b.id as any)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  bucketFilter === b.id
-                    ? "bg-slate-900 text-white"
-                    : "bg-white text-slate-600 border border-slate-300"
-                }`}
-              >
-                {b.label}
-              </button>
-            ))}
-          </div>
 
           {filteredPicks.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
