@@ -94,26 +94,29 @@ def run_screening_and_portfolio_check():
 
             # --- 【A枠：長期高配当・優待コア枠】 ---
             sec_ratio = (sector_a_values.get(sector, 0) / bucket_a_total) if bucket_a_total > 0 else 0
-            if div_yield >= 3.8 and sec_ratio < 0.20:
+            if div_yield >= 3.8:
+                is_over_limit = sec_ratio >= 0.20
                 reasons = [f"配当利回り {div_yield:.2f}%"]
+                if is_over_limit:
+                    reasons.insert(0, f"【⚠️業種比率 {sec_ratio*100:.0f}%：上限20%超え注意】")
+                elif sec_ratio < 0.10:
+                    reasons.append("ポートフォリオ内低比率セクター")
                 if change_1d_pct <= -2.5:
                     reasons.append(f"本日急落({change_1d_pct:.1f}%)の押し目")
-                if sec_ratio < 0.10:
-                    reasons.append("ポートフォリオ内低比率セクター")
+
                 picks.append({
                     "target_date": today_str,
                     "bucket": "A",
                     "ticker": ticker,
-                    "company_name": name,
+                    "company_name": f"⚠️ {name}" if is_over_limit else name,
                     "sector": sector,
                     "close_price": round(curr_price, 1),
                     "dividend_yield": round(div_yield, 2),
                     "rsi_14": round(rsi_14, 1),
                     "change_3d_pct": round(change_3d_pct, 2),
                     "reason": " / ".join(reasons),
-                    "is_priority_sector": is_priority,
+                    "is_priority_sector": False if is_over_limit else is_priority,
                 })
-
 
 
             # --- 【B枠：決算・イベント中期枠】 ---
