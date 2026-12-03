@@ -285,6 +285,48 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* メインタブ切り替え（マーケット朝刊 / 5億円リバランス / 日本株・売却サイン） */}
+        <div className="no-print mb-4 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-200/80 p-1">
+          <button
+            type="button"
+            onClick={() => setMainTab("NEWS")}
+            className={`rounded-lg py-2 text-xs font-bold transition ${
+              mainTab === "NEWS"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            📰 マーケット朝刊
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab("REBALANCE")}
+            className={`rounded-lg py-2 text-xs font-bold transition ${
+              mainTab === "REBALANCE"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            ⚖️ 全体リバランス
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab("JP_STOCKS")}
+            className={`rounded-lg py-2 text-xs font-bold transition relative ${
+              mainTab === "JP_STOCKS"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            🇯🇵 日本株・売却
+            {jpPortfolio.some((p) => p.alert_status && p.alert_status !== "HOLD") && (
+              <span className="ml-1 inline-block h-2 w-2 rounded-full bg-rose-600" />
+            )}
+          </button>
+        </div>
+
+
+
         {batchMsg && (
           <div className="no-print mb-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
             <span>{batchMsg}</span>
