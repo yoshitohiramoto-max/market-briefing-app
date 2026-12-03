@@ -58,16 +58,20 @@ export default function RebalanceTab({
 
   return (
     <div className="space-y-4">
+
       {/* AIマクロ判定＆リバランス方針カード */}
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl p-4 shadow">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-bold bg-amber-500 text-slate-950 px-2 py-0.5 rounded">
-            AI 全体リバランス方針
-          </span>
-          <span className="text-xs text-slate-300">
+        <div className="mb-2.5 space-y-1.5">
+          <div>
+            <span className="inline-block text-xs font-bold bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded">
+              AI 全体リバランス方針
+            </span>
+          </div>
+          <p className="text-sm font-semibold leading-relaxed text-amber-200">
             判定: {allocation.macro_regime || "朝刊バッチ実行後に自動更新"}
-          </span>
+          </p>
         </div>
+
         <p className="text-sm leading-relaxed text-slate-100 whitespace-pre-wrap">
           {allocation.rebalance_advice ||
             "毎朝6:30のニュース分析後に、5億円全体（UBS・現預金・不動産・日本株）のリバランス提案がここに表示されます。"}
