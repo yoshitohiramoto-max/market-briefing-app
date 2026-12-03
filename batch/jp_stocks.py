@@ -85,7 +85,8 @@ def run_screening_and_portfolio_check():
             info = yf.Ticker(ticker).info
             name = info.get("longName") or info.get("shortName") or ticker
             sector = info.get("sector") or "その他"
-            div_yield = (info.get("dividendYield") or 0) * 100
+            raw_div = info.get("dividendYield") or 0
+            div_yield = raw_div * 100 if raw_div < 0.3 else raw_div
             rev_growth = (info.get("revenueGrowth") or 0) * 100
             earn_growth = (info.get("earningsGrowth") or 0) * 100
 
