@@ -49,6 +49,21 @@ class ArticleAnalysis(BaseModel):
     impact_commodities: str = Field(description="金以外のコモディティ（原油・銅など）への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
     impact_jp_realestate: str = Field(description="日本国内の不動産・J-REIT・ローン金利への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
 
+
+
+class RebalanceSuggestion(BaseModel):
+    macro_regime: str = Field(description="現在のマクロ環境判定（例：金利低下・円高進行フェーズ / インフレ再燃・金利上昇フェーズなど）")
+    rebalance_advice: str = Field(description="UBS(4億)・現預金(1億)・不動産ローン(上限2億)・日本株(8000万)の全体ポートフォリオに対する具体的なリバランス・資金配分サジェスト（300字程度）")
+    priority_sectors: list[str] = Field(description="本日のマクロ環境を踏まえ、日本株8,000万円枠で優先して狙うべき業種・テーマ（例：['銀行・保険', '内需ディフェンシブ', '総合商社']）")
+
+class DailyBriefingOutput(BaseModel):
+    market_summary: str = Field(description="本日の世界市場（メキシコペソ円・米国株・米国債・金を軸とした全体の流れと日本市場への波及）の総括（450字程度）")
+    rebalance: RebalanceSuggestion = Field(description="5億円全体の資産配分に対する本日のリバランス方針")
+    articles: list[ArticleAnalysis] = Field(description="優先カテゴリ順に厳選した重要ニュース上位40件")
+
+
+
+
 class DailyBriefingOutput(BaseModel):
     market_summary: str = Field(description="本日の世界市場（メキシコペソ円・米国株・米国債・金を軸とした全体の流れと日本市場への波及）の総括（450字程度）")
     articles: list[ArticleAnalysis] = Field(description="優先カテゴリ順に厳選した重要ニュース上位40件")
