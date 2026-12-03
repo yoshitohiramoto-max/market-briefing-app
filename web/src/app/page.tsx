@@ -4,6 +4,10 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import RebalanceTab from "@/components/RebalanceTab";
+import JpStocksTab from "@/components/JpStocksTab";
+
+
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
