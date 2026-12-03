@@ -206,13 +206,15 @@ export default function JpStocksTab({
 
                   <button
                     onClick={() => handleQuickRegister(pick)}
-                    className="w-full rounded-lg border border-indigo-300 bg-indigo-50 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+                    className="w-full rounded-lg border border-indigo-200 bg-indigo-50 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
                   >
-                    ＋ この銘柄を保有リストに登録する
+                    {isOwned ? "+ 買い増し分を登録する" : "+ この銘柄を保有リストに登録する"}
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
+
           )}
         </div>
 
