@@ -189,6 +189,16 @@ def main():
         "market_summary": result.market_summary
     }, on_conflict="target_date").execute()
     today_briefing_id = briefing_res.data[0]["id"]
+    alloc_res = sb.table("asset_allocation").select("id").limit(1).execute()
+    if alloc_res.data:
+        sb.table("asset_allocation").update({
+            "updated_at": now_jst.isoformat(),
+            "macro_regime": result.rebalance.macro_regime,
+            "rebalance_advice": result.rebalance.rebalance_advice,
+            "jp_priority_sectors": result.rebalance.priority_sectors,
+        }).eq("id", alloc_res.data[0]["id"]).execute()
+
+
 
     existing_today_res = sb.table("analyzed_articles").select("article_url").eq("target_date", today_str).execute()
     existing_today_urls = {row["article_url"] for row in (existing_today_res.data or [])}
