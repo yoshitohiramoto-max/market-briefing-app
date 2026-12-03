@@ -76,18 +76,19 @@ export default function RebalanceTab({
           {allocation.rebalance_advice ||
             "毎朝6:30のニュース分析後に、5億円全体（UBS・現預金・不動産・日本株）のリバランス提案がここに表示されます。"}
         </p>
+
         {Array.isArray(allocation.jp_priority_sectors) && allocation.jp_priority_sectors.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-slate-700 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-slate-300 mr-1">🇯🇵 本日の優先セクター:</span>
+          <div className="mt-3 pt-3 border-t border-slate-700 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium text-slate-200 mr-1">🇯🇵 本日の優先セクター:</span>
               {allocation.jp_priority_sectors.map((sec: string) => (
-                <span key={sec} className="text-xs bg-emerald-600/80 text-white px-2 py-0.5 rounded-full">
+                <span key={sec} className="text-sm font-semibold bg-emerald-600/90 text-white px-2.5 py-0.5 rounded-full">
                   {sec}
                 </span>
               ))}
             </div>
             {allocation.jp_priority_sectors_reason && (
-              <p className="text-xs leading-relaxed text-slate-300 bg-slate-800/80 rounded-lg p-2.5 border border-slate-700">
+              <p className="text-sm leading-relaxed text-slate-100 bg-slate-800/80 rounded-lg p-3 border border-slate-700">
                 {allocation.jp_priority_sectors_reason}
               </p>
             )}
