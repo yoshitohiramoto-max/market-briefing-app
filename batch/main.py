@@ -136,12 +136,17 @@ def main():
 {articles}
 """
 
-    models_to_try = ["gemini-3.8-flash", "gemini-3.8-pro", "gemini-3.1-flash-lite"]
+    models_to_try = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+        "gemini-2.0-flash",
+    ]
     response = None
 
-    for model_name in models_to_try:
+    for i, model_name in enumerate(models_to_try):
         try:
-            print(f"AI分析を実行中... 使用モデル: {model_name}")
+            print(f"AI分析を実行中 ({i+1}/{len(models_to_try)})... 使用モデル: {model_name}")
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
@@ -156,7 +161,9 @@ def main():
             break
         except Exception as e:
             print(f"{model_name} でエラー発生: {e}")
-            time.sleep(5)
+            time.sleep(10)
+
+
 
     if response is None:
         raise RuntimeError("すべてのGeminiモデルで生成に失敗しました。")
