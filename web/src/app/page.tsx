@@ -65,6 +65,38 @@ export default function Dashboard() {
   const [triggering, setTriggering] = useState(false);
   const [batchMsg, setBatchMsg] = useState("");
   const [showOriginalMap, setShowOriginalMap] = useState<Record<string, boolean>>({});
+  const [mainTab, setMainTab] = useState<"NEWS" | "REBALANCE" | "JP_STOCKS">("NEWS");
+  const [allocation, setAllocation] = useState<any>(null);
+  const [jpPicks, setJpPicks] = useState<any[]>([]);
+  const [jpPortfolio, setJpPortfolio] = useState<any[]>([]);
+
+  async function loadData(targetDate: string) {
+    setLoading(true);
+    setAnswer("");
+    const [bRes, aRes, allocRes, picksRes, portRes] = await Promise.all([
+      supabase.from("daily_briefings").select("*").eq("target_date", targetDate).maybeSingle(),
+      supabase.from("analyzed_articles").select("*").eq("target_date", targetDate),
+      supabase.from("asset_allocation").select("*").limit(1).maybeSingle(),
+      supabase.from("jp_stock_picks").select("*").eq("target_date", targetDate).order("is_priority_sector", { ascending: false }),
+      supabase.from("jp_portfolio").select("*").order("created_at", { ascending: false }),
+    ]);
+
+    const sorted = (aRes.data || []).sort((a, b) => {
+      const orderA = getEffectiveCategoryOrder(a);
+      const orderB = getEffectiveCategoryOrder(b);
+      if (orderA !== orderB) return orderA - orderB;
+      return (b.importance || 0) - (a.importance || 0);
+    });
+
+    setBriefing(bRes.data);
+    setArticles(sorted);
+    setAllocation(allocRes.data);
+    setJpPicks(picksRes.data || []);
+    setJpPortfolio(portRes.data || []);
+    setLoading(false);
+  }
+
+
 
   async function loadData(targetDate: string) {
     setLoading(true);
