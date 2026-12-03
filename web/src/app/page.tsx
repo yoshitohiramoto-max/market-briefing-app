@@ -181,13 +181,18 @@ export default function Dashboard() {
     setAsking(true);
     setAnswer("");
     try {
+
       const context = [
         `全体総括: ${briefing?.market_summary || "なし"}`,
+        `全体資産状況(万円): UBS=${allocation?.ubs_core_jpy ?? 40000}, 流動性=${allocation?.liquid_cash_jpy ?? 5000}, 定期=${allocation?.time_deposit_jpy ?? 5000}, 日本株目標=${allocation?.jp_stocks_target_jpy ?? 8000}, 不動産=${allocation?.real_estate_jpy ?? 0}, ロンバード借入=${allocation?.lombard_loan_jpy ?? 0} / AIリバランス方針: ${allocation?.rebalance_advice || "なし"}`,
+        `本日の日本株買い候補(${jpPicks.length}件): ${jpPicks.map((p) => `[${p.bucket}枠]${p.company_name}(${p.ticker}):${p.reason}`).join(" / ")}`,
+        `現在の保有日本株(${jpPortfolio.length}件): ${jpPortfolio.map((p) => `[${p.bucket}枠]${p.company_name}(損益${p.pnl_pct ?? 0}%, 判定:${p.alert_message})`).join(" / ")}`,
         ...articles.slice(0, 40).map(
           (a, i) =>
             `記事${i + 1}[${a.category_label || "全般"}]: ${a.title_ja} (${a.summary_ja}) / FX: ${a.impact_fx} / 米国株: ${a.impact_us_stocks} / 米国債・金利: ${a.impact_bonds_rates} / 金: ${a.impact_gold || "記載なし"} / 日本不動産: ${a.impact_jp_realestate}`
         ),
       ].join("\n");
+
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
