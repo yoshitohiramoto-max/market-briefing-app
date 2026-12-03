@@ -151,23 +151,36 @@ export default function JpStocksTab({
               条件に合致する銘柄はありません（毎日16:15に自動更新されます）。
             </div>
           ) : (
+
             <div className="grid gap-3 md:grid-cols-2">
-              {filteredPicks.map((pick) => (
+              {filteredPicks.map((pick) => {
+                const isOwned = portfolio.some((p) => p.ticker === pick.ticker);
+                return (
                 <div
                   key={pick.id}
-                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col justify-between"
+                  className={`rounded-xl border p-4 shadow-sm flex flex-col justify-between ${
+                    isOwned ? "border-indigo-300 bg-indigo-50/30" : "border-slate-200 bg-white"
+                  }`}
                 >
                   <div>
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
-                      <span className={`rounded border px-2 py-0.5 text-[11px] font-bold ${bucketBadge(pick.bucket)}`}>
-                        {bucketLabel(pick.bucket)}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`rounded border px-2 py-0.5 text-[11px] font-bold ${bucketBadge(pick.bucket)}`}>
+                          {bucketLabel(pick.bucket)}
+                        </span>
+                        {isOwned && (
+                          <span className="rounded bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                            💼 保有中
+                          </span>
+                        )}
+                      </div>
                       {pick.is_priority_sector && (
                         <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
                           ★ 優先セクター合致
                         </span>
                       )}
                     </div>
+
 
                     <div className="flex items-baseline justify-between">
                       <h3 className="text-base font-bold text-slate-900">
