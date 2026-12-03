@@ -4,6 +4,9 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import RebalanceTab from "../components/RebalanceTab";
+import JpStocksTab from "../components/JpStocksTab";
+
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -61,32 +64,39 @@ export default function Dashboard() {
   const [triggering, setTriggering] = useState(false);
   const [batchMsg, setBatchMsg] = useState("");
   const [showOriginalMap, setShowOriginalMap] = useState<Record<string, boolean>>({});
+  const [mainTab, setMainTab] = useState<"NEWS" | "REBALANCE" | "JP_STOCKS">("NEWS");
+  const [allocation, setAllocation] = useState<any>(null);
+  const [jpPicks, setJpPicks] = useState<any[]>([]);
+  const [jpPortfolio, setJpPortfolio] = useState<any[]>([]);
 
   async function loadData(targetDate: string) {
     setLoading(true);
     setAnswer("");
-    const { data: bData } = await supabase
-      .from("daily_briefings")
-      .select("*")
-      .eq("target_date", targetDate)
-      .maybeSingle();
-    const { data: aData } = await supabase
-      .from("analyzed_articles")
-      .select("*")
-      .eq("target_date", targetDate);
 
-    // 優先カテゴリ順(1→5) → 重要度が高い順(5→1) で確実にソート
-    const sorted = (aData || []).sort((a, b) => {
+    const [bRes, aRes, allocRes, picksRes, portRes] = await Promise.all([
+      supabase.from("daily_briefings").select("*").eq("target_date", targetDate).maybeSingle(),
+      supabase.from("analyzed_articles").select("*").eq("target_date", targetDate),
+      supabase.from("asset_allocation").select("*").limit(1).maybeSingle(),
+      supabase.from("jp_stock_picks").select("*").eq("target_date", targetDate).order("is_priority_sector", { ascending: false }),
+      supabase.from("jp_portfolio").select("*").order("updated_at", { ascending: false }),
+    ]);
+
+
+    const sorted = (aRes.data || []).sort((a, b) => {
       const orderA = getEffectiveCategoryOrder(a);
       const orderB = getEffectiveCategoryOrder(b);
       if (orderA !== orderB) return orderA - orderB;
       return (b.importance || 0) - (a.importance || 0);
     });
 
-    setBriefing(bData);
+    setBriefing(bRes.data);
     setArticles(sorted);
+    setAllocation(allocRes.data);
+    setJpPicks(picksRes.data || []);
+    setJpPortfolio(portRes.data || []);
     setLoading(false);
   }
+
 
   useEffect(() => {
     loadData(date);
@@ -145,13 +155,18 @@ export default function Dashboard() {
     setAsking(true);
     setAnswer("");
     try {
+
       const context = [
         `全体総括: ${briefing?.market_summary || "なし"}`,
+        `全体資産状況(万円): UBS=${allocation?.ubs_core_jpy ?? 40000}, 流動性=${allocation?.liquid_cash_jpy ?? 5000}, 定期=${allocation?.time_deposit_jpy ?? 5000}, 日本株目標=${allocation?.jp_stocks_target_jpy ?? 8000}, 不動産=${allocation?.real_estate_jpy ?? 0}, ロンバード借入=${allocation?.lombard_loan_jpy ?? 0} / AIリバランス方針: ${allocation?.rebalance_advice || "なし"}`,
+        `本日の日本株買い候補(${jpPicks.length}件): ${jpPicks.map((p) => `[${p.bucket}枠]${p.company_name}(${p.ticker}):${p.reason}`).join(" / ")}`,
+        `現在の保有日本株(${jpPortfolio.length}件): ${jpPortfolio.map((p) => `[${p.bucket}枠]${p.company_name}(損益${p.pnl_pct ?? 0}%, 判定:${p.alert_message})`).join(" / ")}`,
         ...articles.slice(0, 40).map(
           (a, i) =>
             `記事${i + 1}[${a.category_label || "全般"}]: ${a.title_ja} (${a.summary_ja}) / FX: ${a.impact_fx} / 米国株: ${a.impact_us_stocks} / 米国債・金利: ${a.impact_bonds_rates} / 金: ${a.impact_gold || "記載なし"} / 日本不動産: ${a.impact_jp_realestate}`
         ),
       ].join("\n");
+
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -244,6 +259,48 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* メインタブ切り替え（マーケット朝刊 / 5億円リバランス / 日本株・売却サイン） */}
+        <div className="no-print mb-4 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-200/80 p-1">
+          <button
+            type="button"
+            onClick={() => setMainTab("NEWS")}
+            className={`rounded-lg py-2 text-xs font-bold transition ${
+              mainTab === "NEWS"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            📰 マーケット朝刊
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab("REBALANCE")}
+            className={`rounded-lg py-2 text-xs font-bold transition ${
+              mainTab === "REBALANCE"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            ⚖️ 全体リバランス
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab("JP_STOCKS")}
+            className={`rounded-lg py-2 text-xs font-bold transition relative ${
+              mainTab === "JP_STOCKS"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            🇯🇵 日本株・売却
+            {jpPortfolio.some((p) => p.alert_status && p.alert_status !== "HOLD") && (
+              <span className="ml-1 inline-block h-2 w-2 rounded-full bg-rose-600" />
+            )}
+          </button>
+        </div>
+
+
+
         {batchMsg && (
           <div className="no-print mb-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
             <span>{batchMsg}</span>
@@ -257,8 +314,23 @@ export default function Dashboard() {
           </div>
         )}
 
+        {mainTab === "REBALANCE" ? (
+          <RebalanceTab
+            allocation={allocation}
+            supabase={supabase}
+            onUpdated={() => loadData(date)}
+          />
+        ) : mainTab === "JP_STOCKS" ? (
+          <JpStocksTab
+            picks={jpPicks}
+            portfolio={jpPortfolio}
+            supabase={supabase}
+            onUpdated={() => loadData(date)}
+          />
+        ) : (
 
-        {loading ? (
+
+        loading ? (
           <p className="py-12 text-center text-base text-slate-500">
             データを読み込み中...
           </p>
@@ -410,7 +482,7 @@ export default function Dashboard() {
               })}
             </div>
           </>
-        )}
+        ))}
       </main>
     </div>
   );

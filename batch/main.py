@@ -50,6 +50,7 @@ class RebalanceSuggestion(BaseModel):
     macro_regime: str = Field(description="現在のマクロ環境判定（例：金利低下・円高進行フェーズ / インフレ再燃・金利上昇フェーズなど）")
     rebalance_advice: str = Field(description="UBS(4億)・現預金(1億)・不動産ローン(上限2億)・日本株(8000万)の全体ポートフォリオに対する具体的なリバランス・資金配分サジェスト（300字程度）")
     priority_sectors: list[str] = Field(description="本日のマクロ環境を踏まえ、日本株8,000万円枠で優先して狙うべき業種・テーマ（例：['銀行・保険', '内需ディフェンシブ', '総合商社']）")
+    priority_sectors_reason: str = Field(description="上記の優先セクターが本日のマクロ環境（金利・為替・世界市場の動向）においてなぜ有利・優先すべきかの具体的な解説（150〜200字程度）")
 
 
 class DailyBriefingOutput(BaseModel):
@@ -145,23 +146,26 @@ def main():
 3. 各アセット影響欄（`impact_〜`）は、その記事が該当アセットに直接関係する場合のみ具体的な影響を記載し、直接の材料がない場合は推測や無理なこじつけをせず、必ず『直接的影響は限定的』とだけ記載してください。
 4. 各記事の入力データにある `summary`（RSS本文・抜粋）は、省略せずそのまま `rss_summary_original` に格納し、その忠実な日本語訳を `rss_summary_ja` に出力してください。
 5. 入力データにある `published_at`（公開日時）もそのまま `published_at` に格納してください。
-6. 現在の全体ポートフォリオ状況【{alloc_summary}】および、UBS運用枠4億円・流動性5,000万円・短期定期5,000万円・日本株目標8,000万円・ロンバードローン上限2億円（不動産頭金用）の設計前提に基づき、本日のマクロ環境を踏まえた具体的なリバランス方針（`rebalance`）も出力してください。
+6. また、UBS運用枠4億円・流動性資金5,000万円・短期定期5,000万円・日本株目標8,000万円・ロンバードローン上限2億円（不動産頭金用）の全体ポートフォリオに対する、本日のマクロ環境を踏まえたリバランス方針（`rebalance`）も出力してください。
 
 ニュース一覧:
 {articles}
 """
 
-    models_to_try = [
-        "gemini-2.5-flash",
-        "gemini-2.5-flash",
-        "gemini-2.5-pro",
-        "gemini-2.0-flash",
+    retry_plan = [
+        ("gemini-3.5-flash-lite", 15),
+        ("gemini-3.5-flash-lite", 30),
+        ("gemini-3.8-flash", 60),
+        ("gemini-3.8-flash", 120),
+        ("gemini-4-hydrogen", 180),
+        ("gemini-3.5-flash-lite", 0),
     ]
+
     response = None
 
-    for i, model_name in enumerate(models_to_try):
+    for i, (model_name, wait_sec) in enumerate(retry_plan):
         try:
-            print(f"AI分析を実行中 ({i+1}/{len(models_to_try)})... 使用モデル: {model_name}")
+            print(f"AI分析を実行中 ({i+1}/{len(retry_plan)})... 使用モデル: {model_name}")
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
@@ -176,7 +180,9 @@ def main():
             break
         except Exception as e:
             print(f"{model_name} でエラー発生: {e}")
-            time.sleep(10)
+            if wait_sec > 0:
+                print(f"サーバー混雑のため {wait_sec} 秒待機してからリトライします...")
+                time.sleep(wait_sec)
 
     if response is None:
         raise RuntimeError("すべてのGeminiモデルで生成に失敗しました。")
@@ -216,6 +222,16 @@ def main():
         "market_summary": result.market_summary
     }, on_conflict="target_date").execute()
     today_briefing_id = briefing_res.data[0]["id"]
+    alloc_res = sb.table("asset_allocation").select("id").limit(1).execute()
+    
+    if alloc_res.data:
+        sb.table("asset_allocation").update({
+            "updated_at": now_jst.isoformat(),
+            "macro_regime": result.rebalance.macro_regime,
+            "rebalance_advice": result.rebalance.rebalance_advice,
+            "jp_priority_sectors": result.rebalance.priority_sectors,
+            "jp_priority_sectors_reason": result.rebalance.priority_sectors_reason,
+        }).eq("id", alloc_res.data[0]["id"]).execute()
 
     existing_today_res = sb.table("analyzed_articles").select("article_url").eq("target_date", today_str).execute()
     existing_today_urls = {row["article_url"] for row in (existing_today_res.data or [])}
