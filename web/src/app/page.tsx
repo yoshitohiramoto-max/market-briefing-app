@@ -72,13 +72,15 @@ export default function Dashboard() {
   async function loadData(targetDate: string) {
     setLoading(true);
     setAnswer("");
+
     const [bRes, aRes, allocRes, picksRes, portRes] = await Promise.all([
       supabase.from("daily_briefings").select("*").eq("target_date", targetDate).maybeSingle(),
       supabase.from("analyzed_articles").select("*").eq("target_date", targetDate),
       supabase.from("asset_allocation").select("*").limit(1).maybeSingle(),
       supabase.from("jp_stock_picks").select("*").eq("target_date", targetDate).order("is_priority_sector", { ascending: false }),
-      supabase.from("jp_portfolio").select("*").order("created_at", { ascending: false }),
+      supabase.from("jp_portfolio").select("*").order("updated_at", { ascending: false }),
     ]);
+
 
     const sorted = (aRes.data || []).sort((a, b) => {
       const orderA = getEffectiveCategoryOrder(a);
