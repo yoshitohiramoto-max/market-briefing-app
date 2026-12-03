@@ -97,33 +97,6 @@ export default function Dashboard() {
   }
 
 
-
-  async function loadData(targetDate: string) {
-    setLoading(true);
-    setAnswer("");
-    const { data: bData } = await supabase
-      .from("daily_briefings")
-      .select("*")
-      .eq("target_date", targetDate)
-      .maybeSingle();
-    const { data: aData } = await supabase
-      .from("analyzed_articles")
-      .select("*")
-      .eq("target_date", targetDate);
-
-    // 優先カテゴリ順(1→5) → 重要度が高い順(5→1) で確実にソート
-    const sorted = (aData || []).sort((a, b) => {
-      const orderA = getEffectiveCategoryOrder(a);
-      const orderB = getEffectiveCategoryOrder(b);
-      if (orderA !== orderB) return orderA - orderB;
-      return (b.importance || 0) - (a.importance || 0);
-    });
-
-    setBriefing(bData);
-    setArticles(sorted);
-    setLoading(false);
-  }
-
   useEffect(() => {
     loadData(date);
   }, [date]);
