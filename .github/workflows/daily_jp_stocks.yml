@@ -2,19 +2,19 @@
 name: Daily JP Stocks Screening & Portfolio
 
 # --- テスト用（検証後に削除） ---
-# on:
-#  workflow_dispatch:
-#  push:
-#    branches:
-#      - dev
+ on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
 
 
 # --- 本番用（検証後に先頭の # を外す） ---
- on:
-   schedule:
+# on:
+#   schedule:
      # 毎日 16:15 JST (UTC 07:15) ※月〜金
-     - cron: '15 7 * * 1-5'
-   workflow_dispatch:
+#     - cron: '15 7 * * 1-5'
+#   workflow_dispatch:
 
 
 jobs:
