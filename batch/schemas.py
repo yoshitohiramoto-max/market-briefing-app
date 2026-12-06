@@ -38,3 +38,5 @@ class DailyBriefingOutput(BaseModel):
     market_summary: str = Field(description="本日の世界市場（メキシコペソ円・米国株・米国債・金を軸とした全体の流れと日本市場への波及）の総括（450字程度）")
     rebalance: RebalanceSuggestion = Field(description="資産配分に対する大局および日次のリバランス方針")
     articles: list[ArticleAnalysis] = Field(description="公開日時が新しい順（新着順）に厳選した重要ニュース上位40件")
+
+
