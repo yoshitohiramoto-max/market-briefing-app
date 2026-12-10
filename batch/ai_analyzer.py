@@ -87,15 +87,16 @@ def analyze_market_news(api_key: str, articles: list[dict], alloc_summary: str, 
         client, prompt_macro, MacroSummaryOutput, max_tokens=8192
     )
 
-    # --- ステップ2以降：記事分析を最大4グループ（各10件ずつ・計40件）に細かく分割して負荷を極小化 ---
-    num_groups = 4 if len(articles_for_prompt) >= 40 else (2 if len(articles_for_prompt) >= 20 else 1)
-    batches = _split_into_chunks(articles_for_prompt, num_groups)
-    per_batch_limit = 40 // num_groups
+    # --- ステップ2以降：1グループ約8件の入力から上位5件ずつ抽出（超軽量リクエスト化） ---
+    # 対象記事を最大64件（8グループ × 各8件入力 → 各5件出力 = 最大40件）に調整
+    target_articles = articles_for_prompt[:64]
+    num_groups = max(1, (len(target_articles) + 7) // 8)
+    batches = _split_into_chunks(target_articles, num_groups)
 
     combined_articles: list[ArticleAnalysis] = []
 
     for idx, batch_data in enumerate(batches, start=1):
-        target_count = min(per_batch_limit, len(batch_data))
+        target_count = min(5, len(batch_data))
         prompt_articles = f"""
 あなたは世界の機関投資家向けリサーチアナリストです。
 以下の最新ニュース一覧（グループ{idx}/{len(batches)}・新着順）から、投資判断に重要なニュース上位{target_count}件を厳選し、各アセットへの波及影響を解説してください。
@@ -113,11 +114,11 @@ def analyze_market_news(api_key: str, articles: list[dict], alloc_summary: str, 
         print(f"--- ステップ{idx+1}（ニュースグループ{idx}/{len(batches)}：上位{target_count}件）の分析を開始 ---")
         try:
             batch_result: ArticlesBatchOutput = _call_gemini_with_retry(
-                client, prompt_articles, ArticlesBatchOutput, max_tokens=16384
+                client, prompt_articles, ArticlesBatchOutput, max_tokens=8192
             )
             combined_articles.extend(batch_result.articles)
-            # 連続リクエストによる一時的なレート制限・503を避けるため10秒休止
-            time.sleep(10)
+            # レート制限・サーバー過負荷を避けるため6秒休止
+            time.sleep(6)
         except Exception as e:
             print(f"⚠️ グループ{idx}の分析に失敗しましたが、他の成功分を優先して続行します: {e}")
 
