@@ -1,3 +1,5 @@
+
+
 from pydantic import BaseModel, Field
 
 
@@ -9,7 +11,6 @@ class ArticleAnalysis(BaseModel):
     published_at: str = Field(description="入力された記事の公開日時（YYYY/MM/DD HH:MM JST形式）")
     category_label: str = Field(description="主要テーマラベル（メキシコペソ・為替 / 米国株式 / 米国債券・金利 / 金・ゴールド / 日本株 / コモディティ / 不動産 / その他）")
     importance: int = Field(description="市場全体への重要度（1〜5の整数）")
-    rss_summary_original: str = Field(description="入力されたRSSのsummary（本文・抜粋）原文を省略せずそのまま出力（HTMLタグは除去済み）")
     rss_summary_ja: str = Field(description="入力されたRSSのsummary（本文・抜粋）原文の忠実な日本語訳（元が日本語ならそのまま記載）")
     summary_ja: str = Field(description="記事の要点を3行程度でまとめた投資家向け日本語要約")
     impact_us_stocks: str = Field(description="米国株への具体的な影響。直接の材料がなければ必ず『直接的影響は限定的』とだけ記載")
@@ -37,6 +38,4 @@ class RebalanceSuggestion(BaseModel):
 class DailyBriefingOutput(BaseModel):
     market_summary: str = Field(description="本日の世界市場（メキシコペソ円・米国株・米国債・金を軸とした全体の流れと日本市場への波及）の総括（450字程度）")
     rebalance: RebalanceSuggestion = Field(description="資産配分に対する大局および日次のリバランス方針")
-    articles: list[ArticleAnalysis] = Field(description="公開日時が新しい順（新着順）に厳選した重要ニュース上位40件")
-
-
+    articles: list[ArticleAnalysis] = Field(description="公開日時が新しい順（新着順）に厳選した重要ニュース上位20件")

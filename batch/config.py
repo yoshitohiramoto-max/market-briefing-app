@@ -11,10 +11,12 @@ RSS_FEEDS = {
 }
 
 RETRY_PLAN = [
-    ("gemini-3.5-flash-lite", 15),
-    ("gemini-3.5-flash-lite", 30),
+    ("gemini-3.8-flash", 10),
+    ("gemini-3.5-flash-lite", 20),
+    ("gemini-4-hydrogen", 30),
     ("gemini-3.8-flash", 60),
-    ("gemini-3.8-flash", 120),
-    ("gemini-4-hydrogen", 180),
-    ("gemini-3.5-flash-lite", 0),
+    ("gemini-3.5-flash-lite", 90),
+    ("gemini-4-hydrogen", 0),
 ]
+
+
