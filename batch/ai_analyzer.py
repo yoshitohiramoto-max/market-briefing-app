@@ -35,7 +35,11 @@ def _call_gemini_with_retry(client: genai.Client, prompt: str, schema, max_token
             print(f"{model_name} で生成に成功しました！")
             return schema.model_validate_json(response.text)
         except Exception as e:
-            print(f"{model_name} でエラー発生: {e}")
+            err_str = str(e)
+            print(f"{model_name} でエラー発生: {err_str}")
+            if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
+                print("利用上限に達しているため、待機せず別モデルへ切り替えます...")
+                continue
             if wait_sec > 0:
                 print(f"サーバー混雑のため {wait_sec} 秒待機してからリトライします...")
                 time.sleep(wait_sec)
@@ -57,10 +61,12 @@ def analyze_market_news(api_key: str, articles: list[dict], alloc_summary: str, 
         for a in articles
     ]
 
-    # --- ステップ1：全体総括 ＋ リバランス分析のみ（超軽量リクエスト） ---
+    # --- ステップ1：全体総括 ＋ リバランス分析のみ（新着上位50件に絞って軽量化） ---
+    macro_articles = articles_for_prompt[:50]
+
     prompt_macro = f"""
 あなたは世界の機関投資家向けリサーチアナリストです。
-以下の最新ニュース一覧（新着順）とポートフォリオ状況を踏まえ、本日の世界市場の総括とリバランス方針を分析してください。
+以下の最新ニュース一覧（新着順・上位{len(macro_articles)}件）とポートフォリオ状況を踏まえ、本日の世界市場の総括とリバランス方針を分析してください。
 
 【ポートフォリオ全体のリバランス分析ルール（重要）】
 現在の資産配分状況: {alloc_summary}
@@ -74,9 +80,9 @@ def analyze_market_news(api_key: str, articles: list[dict], alloc_summary: str, 
 - **本日の短期判定（`macro_regime` / `rebalance_advice` / `priority_sectors`）**：本日のニュースを受けた短期的な環境判定と日本株の優先セクターを提案してください。
 
 ニュース一覧（新着順）:
-{json.dumps(articles_for_prompt, ensure_ascii=False)}
+{json.dumps(macro_articles, ensure_ascii=False)}
 """
-    print("--- ステップ1（全体総括＆リバランス分析）を開始 ---")
+    print(f"--- ステップ1（全体総括＆リバランス分析：新着{len(macro_articles)}件）を開始 ---")
     macro_result: MacroSummaryOutput = _call_gemini_with_retry(
         client, prompt_macro, MacroSummaryOutput, max_tokens=8192
     )
@@ -110,8 +116,8 @@ def analyze_market_news(api_key: str, articles: list[dict], alloc_summary: str, 
                 client, prompt_articles, ArticlesBatchOutput, max_tokens=16384
             )
             combined_articles.extend(batch_result.articles)
-            # 連続リクエストによる一時的なレート制限を避けるため3秒休止
-            time.sleep(3)
+            # 連続リクエストによる一時的なレート制限・503を避けるため10秒休止
+            time.sleep(10)
         except Exception as e:
             print(f"⚠️ グループ{idx}の分析に失敗しましたが、他の成功分を優先して続行します: {e}")
 
@@ -123,5 +129,4 @@ def analyze_market_news(api_key: str, articles: list[dict], alloc_summary: str, 
         rebalance=macro_result.rebalance,
         articles=combined_articles,
     )
-
 
