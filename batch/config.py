@@ -9,13 +9,13 @@ RSS_FEEDS = {
     "NHK 経済ニュース": "https://www3" + "." + "nhk" + "." + "or" + "." + "jp/rss/news/cat5" + "." + "xml",
 }
 
-RETRY_PLAN = [
-    ("gemini-2.5-flash", 10),
-    ("gemini-2.5-flash-lite", 15),
-    ("gemini-2.5-flash", 25),
-    ("gemini-2.5-flash-lite", 30),
-    ("gemini-2.0-flash", 30),
-    ("gemini-2.5-flash", 45),
-]
 
+RETRY_PLAN = [
+    ("gemini-3.5-flash-lite", 15),
+    ("gemini-3.5-flash-lite", 30),
+    ("gemini-4-hydrogen", 30),
+    ("gemini-3.5-flash-lite", 45),
+    ("gemini-4-hydrogen", 60),
+    ("gemini-3.5-flash-lite", 60),
+]
 
