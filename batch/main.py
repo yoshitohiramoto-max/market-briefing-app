@@ -1,3 +1,5 @@
+
+
 import os
 import datetime
 from supabase import create_client
@@ -19,6 +21,30 @@ def main():
         return
 
     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+
+    jst = datetime.timezone(datetime.timedelta(hours=9))
+    now_jst = datetime.datetime.now(jst)
+    today_str = now_jst.strftime("%Y-%m-%d")
+    tomorrow_str = (now_jst + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    fetched_time_str = now_jst.strftime("%Y/%m/%d %H:%M JST")
+
+    is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    print(f"実行モード: {'手動速報(workflow_dispatch)' if is_manual else '定期朝バッチ(schedule)'}")
+
+    # AIに原文コピーさせず後から復元するため、URL -> 原文summary のマップを保持
+    original_summary_map = {a["url"]: a.get("summary", "") for a in articles if a.get("url")}
+
+    # 先に今日すでに保存済みのURLを取得する
+    existing_today_res = sb.table("analyzed_articles").select("article_url").eq("target_date", today_str).execute()
+    existing_today_urls = {row["article_url"] for row in (existing_today_res.data or [])}
+
+    # 手動実行時は、未分析の新規記事だけをAIに送る（重複分析の無駄を排除）
+    if is_manual:
+        articles = [a for a in articles if a.get("url") not in existing_today_urls]
+        if not articles:
+            print("新規の記事がないためAI分析をスキップします。")
+            return
+        print(f"未分析の新規記事 {len(articles)} 件をAI分析に送信します。")
 
     # 1. 現在の資産配分を取得
     alloc_row = None
@@ -72,15 +98,6 @@ def main():
         reverse=True,
     )
 
-    jst = datetime.timezone(datetime.timedelta(hours=9))
-    now_jst = datetime.datetime.now(jst)
-    today_str = now_jst.strftime("%Y-%m-%d")
-    tomorrow_str = (now_jst + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
-    fetched_time_str = now_jst.strftime("%Y/%m/%d %H:%M JST")
-
-    is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-    print(f"実行モード: {'手動速報(workflow_dispatch)' if is_manual else '定期朝バッチ(schedule)'}")
-
     # 4. asset_allocation テーブルへ大局トレンド＆日次リバランス方針を保存
     rebalance_payload = {
         "updated_at": now_jst.isoformat(),
@@ -104,9 +121,6 @@ def main():
     }, on_conflict="target_date").execute()
     today_briefing_id = briefing_res.data[0]["id"]
 
-    existing_today_res = sb.table("analyzed_articles").select("article_url").eq("target_date", today_str).execute()
-    existing_today_urls = {row["article_url"] for row in (existing_today_res.data or [])}
-
     tomorrow_briefing_id = None
     if is_manual:
         tmr_check = sb.table("daily_briefings").select("id").eq("target_date", tomorrow_str).execute()
@@ -121,6 +135,9 @@ def main():
 
     saved_count = 0
     for item in sorted_articles:
+        # AIから外した原文summaryを元データから復元
+        orig_summary = original_summary_map.get(item.article_url, "")
+
         base_record = {
             "source_name": item.source_name,
             "original_title": item.original_title,
@@ -131,7 +148,7 @@ def main():
             "category_order": 0,  # 優先カテゴリ順廃止のため0固定
             "category_label": item.category_label,
             "importance": item.importance,
-            "rss_summary_original": item.rss_summary_original,
+            "rss_summary_original": orig_summary,
             "rss_summary_ja": item.rss_summary_ja,
             "summary_ja": item.summary_ja,
             "impact_us_stocks": item.impact_us_stocks,
@@ -174,3 +191,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
