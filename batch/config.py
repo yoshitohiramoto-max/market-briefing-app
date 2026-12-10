@@ -1,5 +1,4 @@
 
-
 RSS_FEEDS = {
     "Bloomberg Markets": "https://feeds" + "." + "bloomberg" + "." + "com/markets/news" + "." + "rss",
     "CNBC Top News": "https://search" + "." + "cnbc" + "." + "com/rs/search/combinedcms/view" + "." + "xml?partnerId=wrss01&id=100003114",
@@ -11,12 +10,11 @@ RSS_FEEDS = {
 }
 
 RETRY_PLAN = [
-    ("gemini-3.8-flash", 10),
-    ("gemini-3.5-flash-lite", 20),
+    ("gemini-3.5-flash-lite", 15),
+    ("gemini-3.5-flash-lite", 30),
     ("gemini-4-hydrogen", 30),
-    ("gemini-3.8-flash", 60),
-    ("gemini-3.5-flash-lite", 90),
-    ("gemini-4-hydrogen", 0),
+    ("gemini-3.5-flash-lite", 45),
+    ("gemini-4-hydrogen", 60),
+    ("gemini-3.5-flash-lite", 60),
 ]
-
 
