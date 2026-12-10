@@ -1,23 +1,21 @@
 
 
 RSS_FEEDS = {
-    "Bloomberg Markets": "https://feeds" + "." + "bloomberg" + "." + "com/markets/news" + "." + "rss",
-    "CNBC Top News": "https://search" + "." + "cnbc" + "." + "com/rs/search/combinedcms/view" + "." + "xml?partnerId=wrss01&id=100003114",
-    "Reuters Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:reuters" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
-    "Financial Times (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:ft" + "." + "com+when:1d&hl=en-US&gl=US&ceid=US:en",
-    "WSJ Markets (via Google)": "https://news" + "." + "google" + "." + "com/rss/search?q=site:wsj" + "." + "com+markets+when:1d&hl=en-US&gl=US&ceid=US:en",
-    "Yahoo!ニュース 経済": "https://news" + "." + "yahoo" + "." + "co" + "." + "jp/rss/categories/business" + "." + "xml",
-    "NHK 経済ニュース": "https://www3" + "." + "nhk" + "." + "or" + "." + "jp/rss/news/cat5" + "." + "xml",
+    "Bloomberg Markets": "https://bloomberg.com",
+    "CNBC Top News": "https://cnbc.com",
+    "Reuters Markets (via Google)": "https://google.com",
+    "Financial Times (via Google)": "https://google.com",
+    "WSJ Markets (via Google)": "https://google.com",
+    "Yahoo!ニュース 経済": "https://yahoo.co.jp",
+    "NHK 経済ニュース": "https://nhk.or.jp",
 }
 
 RETRY_PLAN = [
     ("gemini-3.5-flash-lite", 15),
-    ("gemini-3.8-flash", 20),
     ("gemini-3.5-flash-lite", 30),
-    ("gemini-4-hydrogen", 45),
+    ("gemini-4-hydrogen", 30),
+    ("gemini-3.5-flash-lite", 45),
+    ("gemini-4-hydrogen", 60),
     ("gemini-3.5-flash-lite", 60),
-    ("gemini-3.5-flash-lite", 90),
-    ("gemini-3.8-flash", 0),
 ]
-
 
