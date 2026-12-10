@@ -58,13 +58,46 @@ export default function RebalanceTab({
 
   return (
     <div className="space-y-4">
+      {/* 1. 最上部：市場の大きなトレンドを捉える大局マクロ分析＆リバランス推奨 */}
+      <div className="rounded-xl border-2 border-indigo-400 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 p-5 text-white shadow-md">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500 px-2.5 py-1 text-xs font-bold text-white">
+            🌐 大局・中期マクロトレンド分析（構造トレンド視点）
+          </span>
+          <span className="text-[11px] text-indigo-200">
+            日次の短期ノイズを除いたポートフォリオ戦略
+          </span>
+        </div>
 
-      {/* AIマクロ判定＆リバランス方針カード */}
+        <div className="space-y-3.5">
+          <div className="rounded-lg bg-white/10 p-3.5 border border-white/15">
+            <h3 className="mb-1 text-xs font-bold text-indigo-200">
+              📊 現在の市場大局トレンド（金融政策・金利・為替の構造）
+            </h3>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
+              {allocation.macro_trend_long ||
+                "次回バッチ実行後、直近の市場動向を踏まえた大局トレンド分析がここに表示されます。"}
+            </p>
+          </div>
+
+          <div className="rounded-lg bg-amber-500/15 p-3.5 border border-amber-400/40">
+            <h3 className="mb-1 text-xs font-bold text-amber-300">
+              🧭 大局トレンドに基づく推奨リバランス戦略
+            </h3>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-amber-50">
+              {allocation.rebalance_advice_long ||
+                "次回バッチ実行後、大局トレンドに基づく資産配分リバランス案がここに表示されます。"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. 日次ニュースに基づく短期マクロ判定＆優先セクターカード */}
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl p-4 shadow">
         <div className="mb-2.5 space-y-1.5">
           <div>
             <span className="inline-block text-xs font-bold bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded">
-              AI 全体リバランス方針
+              📰 本日の日次マクロ判定＆アクション
             </span>
           </div>
           <p className="text-sm font-semibold leading-relaxed text-amber-200">
@@ -74,7 +107,7 @@ export default function RebalanceTab({
 
         <p className="text-sm leading-relaxed text-slate-100 whitespace-pre-wrap">
           {allocation.rebalance_advice ||
-            "毎朝6:30のニュース分析後に、5億円全体（UBS・現預金・不動産・日本株）のリバランス提案がここに表示されます。"}
+            "毎朝6:30のニュース分析後に、本日のニュースを踏まえた短期的なリバランス提案がここに表示されます。"}
         </p>
 
         {Array.isArray(allocation.jp_priority_sectors) && allocation.jp_priority_sectors.length > 0 && (
@@ -96,7 +129,7 @@ export default function RebalanceTab({
         )}
       </div>
 
-      {/* 資産配分サマリー（万円単位） */}
+      {/* 3. 資産配分サマリー（万円単位） */}
       <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-200">
         <div className="flex items-center justify-between mb-3">
           <div>
