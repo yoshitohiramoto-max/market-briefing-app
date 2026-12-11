@@ -385,7 +385,7 @@ export default function JpStocksTab({
                           {pos.bucket}枠
                         </span>
                         <a
-                          href={`https://kabutan.jp{code}`}
+                          href={"https://kabutan.jp" + code}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="font-bold text-sm text-indigo-700 underline decoration-indigo-300 hover:text-indigo-900"
