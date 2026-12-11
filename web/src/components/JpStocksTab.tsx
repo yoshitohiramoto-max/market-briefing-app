@@ -1,39 +1,31 @@
 
 
+
 "use client";
 
 import { useState } from "react";
 import { SupabaseClient } from "@supabase/supabase-js";
 
-// "8306.T" から "8306" を抽出するヘルパー
 function extractStockCode(ticker: string): string {
   return (ticker || "").replace(/\.T$/i, "").trim();
 }
 
-
-// 株探の個別銘柄URLを安全に生成
 function getKabutanUrl(ticker: string): string {
   const u = new URL("https://kabutan.jp");
-  u.pathname = ["", "stock", ""].join("/");
   u.searchParams.set("code", extractStockCode(ticker));
   return u.toString();
 }
 
-// Yahoo!ファイナンスの個別銘柄URLを安全に生成
 function getYahooUrl(ticker: string): string {
-  const u = new URL("https://yahoo.co.jp");
-  u.pathname = ["", "quote", ticker].join("/");
-  return u.toString();
+  return `https://yahoo.co.jp{encodeURIComponent(ticker)}`;
 }
 
-// TradingViewの個別銘柄URLを安全に生成
 function getTradingViewUrl(ticker: string): string {
-  const u = new URL("https://tradingview.com");
-  u.pathname = ["", "symbols", "TSE-" + extractStockCode(ticker), ""].join("/");
-  return u.toString();
+  return `https://tradingview.com{extractStockCode(ticker)}/`;
 }
 
-
+const getTodayJst = () =>
+  new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
 
 export default function JpStocksTab({
   picks,
@@ -56,10 +48,9 @@ export default function JpStocksTab({
     sector: "",
     shares: "100",
     avg_buy_price: "",
-    buy_date: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0],
+    buy_date: getTodayJst(),
   });
 
-  // ピックアップ銘柄から「保有登録」フォームへワンタップ転記
   const handleQuickRegister = (pick: any) => {
     setForm({
       bucket: pick.bucket,
@@ -68,7 +59,7 @@ export default function JpStocksTab({
       sector: pick.sector || "",
       shares: "100",
       avg_buy_price: String(pick.close_price || ""),
-      buy_date: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0],
+      buy_date: getTodayJst(),
     });
     setSubTab("PORTFOLIO");
     setAdding(true);
@@ -77,11 +68,14 @@ export default function JpStocksTab({
   const handleAddPosition = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.ticker || !form.avg_buy_price) return;
-    const tickerFormatted = form.ticker.endsWith(".T") ? form.ticker : `${form.ticker}.T`;
+    const formattedTicker = form.ticker.trim().endsWith(".T")
+      ? form.ticker.trim()
+      : `${form.ticker.trim()}.T`;
+
     await supabase.from("jp_portfolio").insert({
       bucket: form.bucket,
-      ticker: tickerFormatted,
-      company_name: form.company_name || tickerFormatted,
+      ticker: formattedTicker,
+      company_name: form.company_name || formattedTicker,
       sector: form.sector || "その他",
       shares: Number(form.shares),
       avg_buy_price: Number(form.avg_buy_price),
@@ -90,6 +84,16 @@ export default function JpStocksTab({
       buy_date: form.buy_date,
       alert_status: "HOLD",
       alert_message: "新規登録済み（次回16:15バッチで自動判定）",
+    });
+
+    setForm({
+      bucket: "A",
+      ticker: "",
+      company_name: "",
+      sector: "",
+      shares: "100",
+      avg_buy_price: "",
+      buy_date: getTodayJst(),
     });
     setAdding(false);
     onUpdated();
@@ -101,8 +105,13 @@ export default function JpStocksTab({
     onUpdated();
   };
 
-  const alertPositions = portfolio.filter((p) => p.alert_status && p.alert_status !== "HOLD");
-  const filteredPicks = picks.filter((p) => bucketFilter === "ALL" || p.bucket === bucketFilter);
+
+  const alertPositions = portfolio.filter(
+    (p) => p.alert_status && p.alert_status !== "HOLD"
+  );
+  const filteredPicks = picks.filter(
+    (p) => bucketFilter === "ALL" || p.bucket === bucketFilter
+  );
 
   const bucketBadge = (b: string) => {
     if (b === "A") return "bg-emerald-100 text-emerald-800 border-emerald-300";
@@ -125,39 +134,37 @@ export default function JpStocksTab({
             <span>🚨 売却サインが {alertPositions.length} 件発生しています</span>
           </div>
           <div className="space-y-2">
-            {alertPositions.map((pos) => {
-              const code = extractStockCode(pos.ticker);
-              return (
-                <div
-                  key={pos.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2.5 border border-rose-200 text-xs"
-                >
-                  <div>
-                    <a
-                      href={"https://kabutan.jp" + code}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-indigo-700 underline decoration-indigo-300 hover:text-indigo-900"
-                    >
-                      {pos.company_name} ({pos.ticker}) ↗
-                    </a>
-                    <span className="ml-2 text-rose-700 font-semibold">{pos.alert_message}</span>
-                  </div>
-                  <button
-                    onClick={() => handleDeletePosition(pos.id)}
-                    className="rounded bg-rose-600 px-2.5 py-1 text-white font-bold hover:bg-rose-700"
+            {alertPositions.map((pos) => (
+              <div
+                key={pos.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2.5 border border-rose-200 text-xs"
+              >
+                <div>
+                  <a
+                    href={getKabutanUrl(pos.ticker)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-indigo-700 underline decoration-indigo-300 hover:text-indigo-900"
                   >
-                    売却済みにする
-                  </button>
+                    {pos.company_name} ({pos.ticker}) ↗
+                  </a>
+                  <span className="ml-2 text-rose-700 font-semibold">
+                    {pos.alert_message}
+                  </span>
                 </div>
-              );
-            })}
+                <button
+                  onClick={() => handleDeletePosition(pos.id)}
+                  className="rounded bg-rose-600 px-2.5 py-1 text-white font-bold hover:bg-rose-700"
+                >
+                  売却済みにする
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-
-      {/* サブタブ切り替え（本日の買い候補 / 保有銘柄＆売却サイン） */}
+      {/* サブタブ切り替え */}
       <div className="flex gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setSubTab("PICKS")}
@@ -183,6 +190,23 @@ export default function JpStocksTab({
 
       {subTab === "PICKS" ? (
         <div className="space-y-3">
+          {/* 枠フィルターボタン */}
+          <div className="flex flex-wrap gap-1.5">
+            {(["ALL", "A", "B", "C"] as const).map((b) => (
+              <button
+                key={b}
+                onClick={() => setBucketFilter(b)}
+                className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                  bucketFilter === b
+                    ? "bg-slate-800 text-white"
+                    : "bg-white text-slate-600 border border-slate-300 hover:bg-slate-50"
+                }`}
+              >
+                {b === "ALL" ? "すべて" : `${b}枠のみ`}
+              </button>
+            ))}
+          </div>
+
           {filteredPicks.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
               条件に合致する銘柄はありません（毎日16:15に自動更新されます）。
@@ -191,7 +215,6 @@ export default function JpStocksTab({
             <div className="grid gap-3 md:grid-cols-2">
               {filteredPicks.map((pick) => {
                 const isOwned = portfolio.some((p) => p.ticker === pick.ticker);
-                const code = extractStockCode(pick.ticker);
                 const kabutanUrl = getKabutanUrl(pick.ticker);
                 const yahooUrl = getYahooUrl(pick.ticker);
                 const tradingViewUrl = getTradingViewUrl(pick.ticker);
@@ -199,13 +222,19 @@ export default function JpStocksTab({
                   <div
                     key={pick.id}
                     className={`rounded-xl border p-4 shadow-sm flex flex-col justify-between ${
-                      isOwned ? "border-indigo-300 bg-indigo-50/30" : "border-slate-200 bg-white"
+                      isOwned
+                        ? "border-indigo-300 bg-indigo-50/30"
+                        : "border-slate-200 bg-white"
                     }`}
                   >
                     <div>
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={`rounded border px-2 py-0.5 text-[11px] font-bold ${bucketBadge(pick.bucket)}`}>
+                          <span
+                            className={`rounded border px-2 py-0.5 text-[11px] font-bold ${bucketBadge(
+                              pick.bucket
+                            )}`}
+                          >
                             {bucketLabel(pick.bucket)}
                           </span>
                           {isOwned && (
@@ -221,6 +250,8 @@ export default function JpStocksTab({
                         )}
                       </div>
 
+
+
                       <div className="flex items-baseline justify-between gap-2">
                         <h3 className="text-base font-bold text-slate-900">
                           <a
@@ -231,7 +262,9 @@ export default function JpStocksTab({
                             title="株探でチャート・業績指標を見る"
                           >
                             {pick.company_name}
-                            <span className="ml-1 text-xs font-normal text-slate-500">({pick.ticker})</span>
+                            <span className="ml-1 text-xs font-normal text-slate-500">
+                              ({pick.ticker})
+                            </span>
                             <span className="ml-1 text-xs">↗</span>
                           </a>
                         </h3>
@@ -244,7 +277,7 @@ export default function JpStocksTab({
                         <span>{pick.sector}</span>
                         <div className="flex items-center gap-2 text-[11px]">
                           <a
-                            href={getKabutanUrl(pos.ticker)}
+                            href={kabutanUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-semibold text-indigo-600 hover:underline"
@@ -273,13 +306,20 @@ export default function JpStocksTab({
                       </div>
 
                       <div className="mb-2.5 flex flex-wrap gap-2 text-xs text-slate-700 bg-slate-50 p-2 rounded">
-                        <span>配当: <b>{pick.dividend_yield}%</b></span>
-                        <span>RSI(14): <b>{pick.rsi_14}</b></span>
-                        <span>3日騰落: <b>{pick.change_3d_pct}%</b></span>
+                        <span>
+                          配当: <b>{pick.dividend_yield}%</b>
+                        </span>
+                        <span>
+                          RSI(14): <b>{pick.rsi_14}</b>
+                        </span>
+                        <span>
+                          3日騰落: <b>{pick.change_3d_pct}%</b>
+                        </span>
                       </div>
 
                       <p className="text-xs text-slate-700 leading-relaxed mb-3">
-                        <span className="font-bold text-indigo-700">抽出根拠:</span> {pick.reason}
+                        <span className="font-bold text-indigo-700">抽出根拠:</span>{" "}
+                        {pick.reason}
                       </p>
                     </div>
 
@@ -287,7 +327,9 @@ export default function JpStocksTab({
                       onClick={() => handleQuickRegister(pick)}
                       className="w-full rounded-lg border border-indigo-200 bg-indigo-50 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
                     >
-                      {isOwned ? "+ 買い増し分を登録する" : "+ この銘柄を保有リストに登録する"}
+                      {isOwned
+                        ? "+ 買い増し分を登録する"
+                        : "+ この銘柄を保有リストに登録する"}
                     </button>
                   </div>
                 );
@@ -295,8 +337,6 @@ export default function JpStocksTab({
             </div>
           )}
         </div>
-
-
       ) : (
         <div className="space-y-3">
           <div className="flex justify-end">
@@ -316,11 +356,11 @@ export default function JpStocksTab({
               <h3 className="font-bold text-sm text-slate-900">保有銘柄の登録</h3>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-slate-600 mb-1">運用枠</label>
+                  <label className="block text-slate-600 mb-1">投資枠</label>
                   <select
                     value={form.bucket}
                     onChange={(e) => setForm({ ...form, bucket: e.target.value })}
-                    className="w-full rounded border border-slate-300 p-1.5"
+                    className="w-full rounded border border-slate-300 p-1.5 bg-white"
                   >
                     <option value="A">A枠：長期高配当</option>
                     <option value="B">B枠：中期イベント</option>
@@ -328,12 +368,12 @@ export default function JpStocksTab({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-600 mb-1">銘柄コード (例: 8306)</label>
+                  <label className="block text-slate-600 mb-1">銘柄コード</label>
                   <input
                     required
                     value={form.ticker}
                     onChange={(e) => setForm({ ...form, ticker: e.target.value })}
-                    placeholder="8306"
+                    placeholder="8306 または 8306.T"
                     className="w-full rounded border border-slate-300 p-1.5"
                   />
                 </div>
@@ -341,7 +381,9 @@ export default function JpStocksTab({
                   <label className="block text-slate-600 mb-1">企業名</label>
                   <input
                     value={form.company_name}
-                    onChange={(e) => setForm({ ...form, company_name: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, company_name: e.target.value })
+                    }
                     placeholder="三菱UFJ"
                     className="w-full rounded border border-slate-300 p-1.5"
                   />
@@ -363,7 +405,9 @@ export default function JpStocksTab({
                     step="0.1"
                     required
                     value={form.avg_buy_price}
-                    onChange={(e) => setForm({ ...form, avg_buy_price: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, avg_buy_price: e.target.value })
+                    }
                     className="w-full rounded border border-slate-300 p-1.5"
                   />
                 </div>
@@ -373,7 +417,9 @@ export default function JpStocksTab({
                     type="date"
                     required
                     value={form.buy_date}
-                    onChange={(e) => setForm({ ...form, buy_date: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, buy_date: e.target.value })
+                    }
                     className="w-full rounded border border-slate-300 p-1.5"
                   />
                 </div>
@@ -387,6 +433,7 @@ export default function JpStocksTab({
             </form>
           )}
 
+
           {portfolio.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
               登録されている保有銘柄はありません。
@@ -395,7 +442,9 @@ export default function JpStocksTab({
             <div className="space-y-2.5">
               {portfolio.map((pos) => {
                 const isAlert = pos.alert_status && pos.alert_status !== "HOLD";
-                const code = extractStockCode(pos.ticker);
+                const kabutanUrl = getKabutanUrl(pos.ticker);
+                const yahooUrl = getYahooUrl(pos.ticker);
+                const tradingViewUrl = getTradingViewUrl(pos.ticker);
                 return (
                   <div
                     key={pos.id}
@@ -405,11 +454,15 @@ export default function JpStocksTab({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                       <div className="flex items-center gap-2">
-                        <span className={`rounded border px-2 py-0.5 text-[11px] font-bold ${bucketBadge(pos.bucket)}`}>
+                        <span
+                          className={`rounded border px-2 py-0.5 text-[11px] font-bold ${bucketBadge(
+                            pos.bucket
+                          )}`}
+                        >
                           {pos.bucket}枠
                         </span>
                         <a
-                          href={"https://kabutan.jp" + code}
+                          href={kabutanUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="font-bold text-sm text-indigo-700 underline decoration-indigo-300 hover:text-indigo-900"
@@ -419,7 +472,9 @@ export default function JpStocksTab({
                       </div>
                       <span
                         className={`text-sm font-bold ${
-                          (pos.pnl_pct || 0) >= 0 ? "text-emerald-600" : "text-rose-600"
+                          (pos.pnl_pct || 0) >= 0
+                            ? "text-emerald-600"
+                            : "text-rose-600"
                         }`}
                       >
                         {(pos.pnl_pct || 0) >= 0 ? "+" : ""}
@@ -427,14 +482,57 @@ export default function JpStocksTab({
                       </span>
                     </div>
 
-                    <div className="text-xs text-slate-600 flex flex-wrap gap-3 mb-2">
-                      <span>取得: {Number(pos.avg_buy_price).toLocaleString()}円 × {pos.shares}株</span>
-                      <span>現在: {Number(pos.current_price || pos.avg_buy_price).toLocaleString()}円</span>
-                      <span>経過: {pos.holding_days ?? 0}日</span>
+                    <div className="text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <div className="flex flex-wrap gap-3">
+                        <span>
+                          取得: {Number(pos.avg_buy_price).toLocaleString()}円 ×{" "}
+                          {pos.shares}株
+                        </span>
+                        <span>
+                          現在:{" "}
+                          {Number(
+                            pos.current_price || pos.avg_buy_price
+                          ).toLocaleString()}
+                          円
+                        </span>
+                        <span>経過: {pos.holding_days ?? 0}日</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px]">
+                        <a
+                          href={kabutanUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-indigo-600 hover:underline"
+                        >
+                          株探
+                        </a>
+                        <span>/</span>
+                        <a
+                          href={yahooUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-slate-600 hover:underline"
+                        >
+                          Yahoo!
+                        </a>
+                        <span>/</span>
+                        <a
+                          href={tradingViewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-slate-600 hover:underline"
+                        >
+                          TradingView
+                        </a>
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                      <span className={`text-xs font-semibold ${isAlert ? "text-rose-700" : "text-slate-600"}`}>
+                      <span
+                        className={`text-xs font-semibold ${
+                          isAlert ? "text-rose-700" : "text-slate-600"
+                        }`}
+                      >
                         判定: {pos.alert_message || "保有継続"}
                       </span>
                       <button
@@ -454,5 +552,8 @@ export default function JpStocksTab({
     </div>
   );
 }
+
+
+
 
 
