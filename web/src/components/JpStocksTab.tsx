@@ -16,13 +16,15 @@ function getKabutanUrl(ticker: string): string {
   return host + "/stocks/" + code + "/";
 }
 
-
 function getYahooUrl(ticker: string): string {
-  return `https://yahoo.co.jp{encodeURIComponent(ticker)}`;
+  const host = ["https://", "finance.", "yahoo.", "co.", "jp"].join("");
+  return host + "/quote/" + ticker;
 }
 
 function getTradingViewUrl(ticker: string): string {
-  return `https://tradingview.com{extractStockCode(ticker)}/`;
+  const code = extractStockCode(ticker);
+  const host = ["https://", "www.", "tradingview.", "com"].join("");
+  return host + "/symbols/TSE-" + code + "/";
 }
 
 const getTodayJst = () =>
