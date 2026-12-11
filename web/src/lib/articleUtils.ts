@@ -1,3 +1,5 @@
+
+
 export const ASSET_TABS = [
   { id: "ALL", label: "すべて" },
   { id: "impact_fx", label: "🇲🇽💱 メキシコペソ・為替" },
@@ -43,9 +45,20 @@ export function isRelevantForAssetTab(art: any, tabId: string): boolean {
   if (tabId === "ALL") return true;
   const val = (art[tabId] || "").trim();
   if (!val) return false;
-  if (/限定的|間接的|影響は小さい|影響はない|直接の材料|特段の影響|中立/.test(val)) {
+
+  // 1. 「影響なし・無関係」を示す代表的な表現を広く除外
+  const negativePattern =
+    /限定的|間接的|中立|軽微|乏しい|薄い|少ない|小さい|見られない|見込まれない|考えにくい|該当せず|対象外|無関係|材料なし|材料難|特になし|特にない|特段の|直接的な影響はない|直接の影響はない|影響はほぼない|影響はない|影響は低い/;
+
+  if (negativePattern.test(val)) {
     return false;
   }
+
+  // 2. 「〜への影響はない」「〜には無関係」のような末尾否定パターンを除外
+  if (/(影響|関連|材料|連動|反応|動き)(は|が|も)?(なし|ない|ありません|見られない)[。．]?$/.test(val)) {
+    return false;
+  }
+
   return true;
 }
 
