@@ -9,9 +9,7 @@ import { SupabaseClient } from "@supabase/supabase-js";
 function extractStockCode(ticker: string): string {
   return (ticker || "").replace(/\.T$/i, "").trim();
 }
-function extractStockCode(ticker: string): string {
-  return (ticker || "").replace(/\.T$/i, "").trim();
-}
+
 
 // 株探の個別銘柄URLを安全に生成
 function getKabutanUrl(ticker: string): string {
