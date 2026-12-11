@@ -9,6 +9,33 @@ import { SupabaseClient } from "@supabase/supabase-js";
 function extractStockCode(ticker: string): string {
   return (ticker || "").replace(/\.T$/i, "").trim();
 }
+function extractStockCode(ticker: string): string {
+  return (ticker || "").replace(/\.T$/i, "").trim();
+}
+
+// 株探の個別銘柄URLを安全に生成
+function getKabutanUrl(ticker: string): string {
+  const u = new URL("https://kabutan.jp");
+  u.pathname = ["", "stock", ""].join("/");
+  u.searchParams.set("code", extractStockCode(ticker));
+  return u.toString();
+}
+
+// Yahoo!ファイナンスの個別銘柄URLを安全に生成
+function getYahooUrl(ticker: string): string {
+  const u = new URL("https://yahoo.co.jp");
+  u.pathname = ["", "quote", ticker].join("/");
+  return u.toString();
+}
+
+// TradingViewの個別銘柄URLを安全に生成
+function getTradingViewUrl(ticker: string): string {
+  const u = new URL("https://tradingview.com");
+  u.pathname = ["", "symbols", "TSE-" + extractStockCode(ticker), ""].join("/");
+  return u.toString();
+}
+
+
 
 export default function JpStocksTab({
   picks,
