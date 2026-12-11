@@ -224,7 +224,7 @@ export default function JpStocksTab({
                       <div className="flex items-baseline justify-between gap-2">
                         <h3 className="text-base font-bold text-slate-900">
                           <a
-                            href={getKabutanUrl(pos.ticker)}
+                            href={kabutanUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900"
