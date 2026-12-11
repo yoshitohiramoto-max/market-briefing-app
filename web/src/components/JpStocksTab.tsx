@@ -12,8 +12,10 @@ function extractStockCode(ticker: string): string {
 
 function getKabutanUrl(ticker: string): string {
   const code = extractStockCode(ticker);
-  return `https://kabutan.jp{code}/`;
+  const host = ["https://", "s.", "kabutan.", "jp"].join("");
+  return host + "/stocks/" + code + "/";
 }
+
 
 function getYahooUrl(ticker: string): string {
   return `https://yahoo.co.jp{encodeURIComponent(ticker)}`;
