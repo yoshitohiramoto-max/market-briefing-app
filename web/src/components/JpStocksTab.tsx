@@ -194,10 +194,9 @@ export default function JpStocksTab({
               {filteredPicks.map((pick) => {
                 const isOwned = portfolio.some((p) => p.ticker === pick.ticker);
                 const code = extractStockCode(pick.ticker);
-　　　　　　　　　　　const kabutanUrl = "https://kabutan.jp" + code;
-　　　　　　　　　　　const yahooUrl = "https://yahoo.co.jp" + pick.ticker;
-　　　　　　　　　　　const tradingViewUrl = "https://tradingview.com" + code + "/";
-
+                const kabutanUrl = getKabutanUrl(pick.ticker);
+                const yahooUrl = getYahooUrl(pick.ticker);
+                const tradingViewUrl = getTradingViewUrl(pick.ticker);
                 return (
                   <div
                     key={pick.id}
