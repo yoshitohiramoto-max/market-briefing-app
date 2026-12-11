@@ -276,37 +276,36 @@ export default function JpStocksTab({
                         </span>
                       </div>
 
-                      <div className="mt-0.5 mb-2 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-500">
+                      <div className="mt-1 mb-2.5 flex flex-wrap items-center justify-between gap-1.5 text-xs text-slate-500">
                         <span>{pick.sector}</span>
-                        <div className="flex items-center gap-2 text-[11px]">
+                        <div className="flex items-center gap-1.5 text-[11px]">
                           <a
                             href={kabutanUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-semibold text-indigo-600 hover:underline"
+                            className="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-bold text-indigo-700 hover:bg-indigo-100"
                           >
-                            株探
+                            株探 ↗
                           </a>
-                          <span>/</span>
                           <a
                             href={yahooUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-semibold text-slate-600 hover:underline"
+                            className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-200"
                           >
-                            Yahoo!
+                            Yahoo! ↗
                           </a>
-                          <span>/</span>
                           <a
                             href={tradingViewUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-semibold text-slate-600 hover:underline"
+                            className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-200"
                           >
-                            TradingView
+                            TradingView ↗
                           </a>
                         </div>
                       </div>
+
 
                       <div className="mb-2.5 flex flex-wrap gap-2 text-xs text-slate-700 bg-slate-50 p-2 rounded">
                         <span>
@@ -500,32 +499,30 @@ export default function JpStocksTab({
                         </span>
                         <span>経過: {pos.holding_days ?? 0}日</span>
                       </div>
-                      <div className="flex items-center gap-2 text-[11px]">
+                                            <div className="flex items-center gap-1.5 text-[11px]">
                         <a
                           href={kabutanUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-indigo-600 hover:underline"
+                          className="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-bold text-indigo-700 hover:bg-indigo-100"
                         >
-                          株探
+                          株探 ↗
                         </a>
-                        <span>/</span>
                         <a
                           href={yahooUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-slate-600 hover:underline"
+                          className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-200"
                         >
-                          Yahoo!
+                          Yahoo! ↗
                         </a>
-                        <span>/</span>
                         <a
                           href={tradingViewUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-slate-600 hover:underline"
+                          className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-200"
                         >
-                          TradingView
+                          TradingView ↗
                         </a>
                       </div>
                     </div>
